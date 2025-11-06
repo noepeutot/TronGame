@@ -23,6 +23,11 @@ export default class Renderer {
         ctx.fillRect(player.x * cellSize, player.y * cellSize, cellSize, cellSize);
     }
 
+    updateScoreDisplay(player) {
+        const scoreElement = document.getElementById('score');
+        scoreElement.textContent = player.score;
+    }
+
     draw(game) {
         this.clear();
         for (const player of game.players) {

@@ -20,6 +20,7 @@ export default class Game {
     update() {
         for (const player of this.players) {
             player.move();
+            player.updateScore();
             if (this.checkCollision(player)) {
                 player.alive = false;
             }

@@ -7,6 +7,7 @@ export default class Player {
         this.direction = 'RIGHT';
         this.alive = true;
         this.trail = []; // pour stocker les positions précédentes
+        this.score = 0;
     }
 
     move() {
@@ -30,6 +31,13 @@ export default class Player {
         };
         if (newDirection !== oppositeDirections[this.direction]) {
             this.direction = newDirection;
+        }
+    }
+
+    updateScore(){
+        if(this.alive){
+            this.score ++;
+            return this.score;
         }
     }
 }
