@@ -3,17 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <title>Tron Game</title>
-    <style>
-        body { background: #000; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
-        canvas { border: 5px solid #333; }
-    </style>
+    <link rel="stylesheet" href="./css/index.css">
 </head>
 <body>
-    <div>
-        <p style="color: white">Score : </p>
-        <p id="score" style="color: cyan"></p>
+    <h1 class="title"> TRON </h1>
+    <div class="game-container">
+        <div class="player-info">
+            <h2 class="player-name">Joueur 1</h2>
+            <p class="score-label">Score</p>
+            <p class="score-value" id="score">0</p>
+        </div>
+        <canvas id="gameCanvas" width="600" height="600"></canvas>
     </div>
-    <canvas id="gameCanvas" width="600" height="600"></canvas>
     <script type="module" src="./js/main.js"></script>
 </body>
 </html>
