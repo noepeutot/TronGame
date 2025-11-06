@@ -13,7 +13,7 @@ export default class Game {
         this.running = true;
     }
 
-    stop(){
+    stop() {
         this.running = false;
     }
 
@@ -40,26 +40,26 @@ export default class Game {
 
     update() {
         const localPlayer = this.getLocalPlayer();
-        for (const player of this.players){
+        for (const player of this.players) {
             player.move();
             localPlayer.updateScore();
         }
     }
 
-    turnRemotePlayer(idPlayer, direction){
+    turnRemotePlayer(idPlayer, direction) {
         let target = this.players.find(p => String(p.id) === idPlayer);
         if (target) {
             target.setDirection(direction);
         }
     }
 
-    dieRemotePlayer(idPlayer){
+    dieRemotePlayer(idPlayer) {
         let target = this.players.find(p => String(p.id) === idPlayer);
         if (target) {
             target.die();
         }
     }
 
-    
+
 
 }
