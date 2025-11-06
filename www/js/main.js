@@ -27,6 +27,7 @@ ws.onopen = function() {
     function loop() {
         game.update();
         renderer.draw(game);
+        renderer.updateScoreDisplay(game.players[0]);
         requestAnimationFrame(loop);
     }
     loop();
