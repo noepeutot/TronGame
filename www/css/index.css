@@ -491,3 +491,6 @@ table th, table td {
         padding: 15px 15px;
     }
 }
+canvas { 
+    border: 5px solid #333;
+}
