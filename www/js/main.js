@@ -5,7 +5,7 @@ import Controller from './Controller/Controller.js';
 const canvas = document.getElementById('gameCanvas');
 console.log("Canvas HTML récupéré") // pour test
 
-const game = new Game(80, 60);
+const game = new Game(60, 60);
 console.log("Jeu créé") // pour test
 
 const renderer = new Renderer(canvas, 10);
