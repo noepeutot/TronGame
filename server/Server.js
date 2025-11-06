@@ -4,23 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const WebSocketServer = require('websocket').server;
 
-// const server = http.createServer();
-
-// Début du projet
-// On sert le fichier index.html pour vérifier que le serveur tourne bien
-const server = http.createServer((req, res) => {
-    if (req.url === '/' || req.url === '/index.html') {
-        fs.readFile(path.join(__dirname, '../www/index.html'), (err, data) => { // path.join car Node.js ne connait pas les chemin relatifs -> création du chemin absolu pour éviter les erreurs
-            if (err) {
-                res.writeHead(500);
-                res.end('Erreur de chargement du fichier');
-            } else {
-                res.writeHead(200, {'Content-Type': 'text/html'});
-                res.end(data);
-            }
-        });
-    }
-});
+const server = http.createServer();
 
 server.listen(9898, () => console.log('Server is listening on port 9898 (localhost:9898)'));
 const wsServer = new WebSocketServer({
