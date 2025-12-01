@@ -239,7 +239,7 @@ Envoyé automatiquement quand un joueur change de direction.
 ```json
 {
   "type": "TURN",
-  "idPlayer": "player1",
+  "pseudo": "player1",
   "direction": "LEFT"
 }
 ```
@@ -257,7 +257,7 @@ Envoyé automatiquement quand un joueur entre en collision.
 ```json
 {
   "type": "COLLISION",
-  "idPlayer": "player2",
+  "pseudo": "player2",
   "byWho": "wall"
 }
 ```

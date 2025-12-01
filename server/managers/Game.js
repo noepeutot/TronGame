@@ -318,7 +318,7 @@ class Game {
   broadcastTurn(playerPseudo, newDirection) {
     const turnMessage = {
       type: "TURN",
-      idPlayer: playerPseudo,
+      pseudo: playerPseudo,
       direction: newDirection
     };
 
@@ -353,7 +353,7 @@ class Game {
 
     const collisionMessage = {
       type: "COLLISION",
-      idPlayer: playerPseudo,
+      pseudo: playerPseudo,
       byWho: byWho
     };
 
