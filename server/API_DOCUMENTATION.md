@@ -197,14 +197,13 @@ Obtenir les statistiques en temps réel du serveur.
 
 ## Messages Serveur → Client (automatiques)
 
-### État du jeu (GAME_STATE)
+### État initial du jeu (GAME_STATE)
 
-Envoyé automatiquement à chaque tick de jeu (~10 fois/seconde).
+Envoyé une seule fois au démarrage de la partie.
 
 ```json
 {
-  "type": "INFO",
-  "action": "GAME_STATE",
+  "type": "GAME_STATE",
   "data": {
     "gameId": "game_1",
     "state": "PLAYING",
@@ -212,11 +211,12 @@ Envoyé automatiquement à chaque tick de jeu (~10 fois/seconde).
     "players": [
       {
         "pseudo": "player1",
+        "index": 0,
         "color": "#FF0000",
-        "position": { "x": 10, "y": 5 },
+        "position": { "x": 5, "y": 5 },
         "direction": "RIGHT",
         "alive": true,
-        "score": 15,
+        "score": 0,
         "kills": 0
       },
       // ... autres joueurs
@@ -228,29 +228,47 @@ Envoyé automatiquement à chaque tick de jeu (~10 fois/seconde).
 }
 ```
 
+**Note:** Ce message contient l'état complet initial. Ensuite, seuls les événements (TURN, COLLISION) sont envoyés.
+
 ---
 
-### Élimination d'un joueur (PLAYER_ELIMINATED)
+### Changement de direction (TURN)
 
-Reçu quand le joueur est éliminé.
+Envoyé automatiquement quand un joueur change de direction.
 
 ```json
 {
-  "type": "INFO",
-  "action": "PLAYER_ELIMINATED",
-  "message": "Vous avez été éliminé ! (wall)",
-  "data": {
-    "reason": "wall",
-    "finalScore": 125,
-    "kills": 2
-  }
+  "type": "TURN",
+  "idPlayer": "player1",
+  "direction": "LEFT"
 }
 ```
 
-**Raisons d'élimination:**
+**Directions possibles:** `"UP"`, `"DOWN"`, `"LEFT"`, `"RIGHT"`
+
+**Note:** Le client doit appliquer ce changement de direction au joueur correspondant.
+
+---
+
+### Collision d'un joueur (COLLISION)
+
+Envoyé automatiquement quand un joueur entre en collision.
+
+```json
+{
+  "type": "COLLISION",
+  "idPlayer": "player2",
+  "byWho": "wall"
+}
+```
+
+**Valeurs possibles pour `byWho`:**
 - `"wall"` : collision avec un mur
-- `"trace"` : collision avec une trace
-- `"disconnect"` : déconnexion
+- `"self"` : collision avec sa propre trace
+- `"disconnect"` : déconnexion du joueur
+- Un pseudo (ex: `"player1"`) : collision avec la trace d'un autre joueur
+
+**Note:** Le client doit marquer le joueur comme mort et arrêter son déplacement.
 
 ---
 
@@ -344,11 +362,14 @@ Toutes les erreurs renvoient un message avec le format :
 3. **JOIN_QUEUE** : Client rejoint la file d'attente
 4. **QUEUE_UPDATE** : Client reçoit des mises à jour de la file
 5. **GAME_PREPARING** : 4 joueurs trouvés, préparation
-6. **GAME_STATE** : Client reçoit l'état du jeu en temps réel
-7. **CHANGE_DIRECTION** : Client envoie ses changements de direction
-8. **PLAYER_ELIMINATED** : Client éliminé (optionnel)
-9. **GAME_END** : Partie terminée, classement final
-10. **Retour au menu** : Client peut rejoindre une nouvelle partie
+6. **GAME_STATE** : Client reçoit l'état initial complet (une seule fois)
+7. **Boucle de jeu** :
+   - Client simule le mouvement des joueurs localement
+   - **CHANGE_DIRECTION** : Client envoie ses changements de direction
+   - **TURN** : Client reçoit les changements de direction des autres joueurs
+   - **COLLISION** : Client reçoit les notifications de collision
+8. **GAME_END** : Partie terminée, classement final
+9. **Retour au menu** : Client peut rejoindre une nouvelle partie
 
 ---
 

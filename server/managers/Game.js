@@ -284,8 +284,7 @@ class Game {
    */
   broadcastGameState() {
     const gameState = {
-      type: "INFO",
-      action: "GAME_STATE",
+      type: "GAME_STATE",
       data: {
         gameId: this.gameId,
         state: this.state,                  // État de la partie  
