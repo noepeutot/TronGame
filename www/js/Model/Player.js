@@ -1,5 +1,6 @@
 export default class Player {
-    constructor(name, x, y, color) {
+    constructor(id, name, x, y, color) {
+        this.id = id;
         this.name = name;
         this.x = x;
         this.y = y;
@@ -8,16 +9,17 @@ export default class Player {
         this.alive = true;
         this.trail = []; // pour stocker les positions précédentes
         this.score = 0;
+        this.isLocal = false;
     }
 
     move() {
         this.trail.push({ x: this.x, y: this.y }); // garde une trace de la position
 
         switch (this.direction) {
-            case 'UP': this.y -= 0.5; break;
-            case 'DOWN': this.y += 0.5; break;
-            case 'LEFT': this.x -= 0.5; break;
-            case 'RIGHT': this.x += 0.5; break;
+            case 'UP': this.y -= 1; break;
+            case 'DOWN': this.y += 1; break;
+            case 'LEFT': this.x -= 1; break;
+            case 'RIGHT': this.x += 1; break;
         }
     }
 
@@ -39,5 +41,10 @@ export default class Player {
             this.score ++;
             return this.score;
         }
+    }
+
+    die(){
+        this.alive = false;
+        console.log(this.name + "est mort")
     }
 }

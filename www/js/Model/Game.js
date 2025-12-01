@@ -6,39 +6,60 @@ export default class Game {
         this.height = height;
         this.players = [];
         this.running = false;
-    }
-
-    addPlayer(name, color, startX, startY) {
-        const player = new Player(name, startX, startY, color);
-        this.players.push(player);
+        this.localPlayerId = null;
     }
 
     start() {
         this.running = true;
     }
 
+    stop(){
+        this.running = false;
+    }
+
+    getLocalPlayer() {
+        return this.players.find(p => p.isLocal);
+    }
+
+    addLocalPlayer(idPlayer, name, color, startX, startY) {
+        const player = new Player(idPlayer, name, startX, startY, color);
+        player.isLocal = true;
+        this.localPlayerId = String(idPlayer);
+        this.players.push(player);
+        console.log(name + " ajouté - couleur " + color);
+        return player;
+    }
+
+    addRemotePlayer(idPlayer, name, color, startX, startY) {
+        const player = new Player(idPlayer, name, startX, startY, color);
+        player.isLocal = false;
+        this.players.push(player);
+        console.log(name + " ajouté - couleur " + color);
+        return player;
+    }
+
     update() {
-        for (const player of this.players) {
+        const localPlayer = this.getLocalPlayer();
+        for (const player of this.players){
             player.move();
-            player.updateScore();
-            if (this.checkCollision(player)) {
-                player.alive = false;
-            }
+            localPlayer.updateScore();
         }
     }
 
-    checkCollision(player) {
-        // Détection des bords
-        if (
-            player.x < 0 || player.y < 0 ||
-            player.x >= this.width || player.y >= this.height
-        ) return true;
-
-        // Détection des collisions avec sa propre trace
-        for (const pos of player.trail) {
-            if (player.x === pos.x && player.y === pos.y) {
-                return true;
-            }
+    turnRemotePlayer(idPlayer, direction){
+        let target = this.players.find(p => String(p.id) === idPlayer);
+        if (target) {
+            target.setDirection(direction);
         }
     }
+
+    dieRemotePlayer(idPlayer){
+        let target = this.players.find(p => String(p.id) === idPlayer);
+        if (target) {
+            target.die();
+        }
+    }
+
+    
+
 }
