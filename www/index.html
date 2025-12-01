@@ -6,15 +6,48 @@
     <link rel="stylesheet" href="./css/index.css">
 </head>
 <body>
-    <h1 class="title"> TRON </h1>
-    <div class="game-container">
-        <div class="player-info">
-            <h2 class="player-name">Joueur 1</h2>
-            <p class="score-label">Score</p>
-            <p class="score-value" id="score">0</p>
+
+    <!-- SALLE D'ATTENTE -->
+    <div id="view-lobby" class="view active">
+        <div class="lobby-outer-border">
+            <!-- TITRE DANS LE CADRE EXTERIEUR -->
+            <h1 class="title lobby-title">TRON GAME</h1>
+
+            <!-- TOUT LE RESTE DANS LE CADRE INTERIEUR -->
+            <div class="lobby-inner-border">
+                <h2 class="subtitle">Salle d'attente</h2>
+
+                <p id="lobby-info" class="lobby-info">
+                    Joueurs connectés : 0 / 4
+                </p>
+
+                <ul id="players-list" class="players-list"></ul>
+
+                <p id="lobby-status" class="lobby-status">
+                    En attente de joueurs...
+                </p>
+            </div>
         </div>
-        <canvas id="gameCanvas" width="600" height="600"></canvas>
     </div>
+
+
+
+
+    <!-- JEU -->
+    <div id="view-game" class="view">
+        <h1 class="title">TRON GAME</h1>
+
+        <div class="game-container">
+            <div class="player-info">
+                <h2 class="player-name" id="player-name">Joueur 1</h2>
+                <p class="score-label">Score</p>
+                <p class="score-value" id="score">0</p>
+            </div>
+
+            <canvas id="gameCanvas" width="600" height="600"></canvas>
+        </div>
+    </div>
+
     <script type="module" src="./js/main.js"></script>
 </body>
 </html>
