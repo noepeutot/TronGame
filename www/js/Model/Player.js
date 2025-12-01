@@ -1,11 +1,10 @@
 export default class Player {
-    constructor(id, name, x, y, color) {
-        this.id = id;
-        this.name = name;
+    constructor(pseudo, x, y, color, direction) {
+        this.pseudo;
         this.x = x;
         this.y = y;
         this.color = color;
-        this.direction = 'RIGHT';
+        this.direction = direction;
         this.alive = true;
         this.trail = []; // pour stocker les positions précédentes
         this.score = 0;
@@ -45,6 +44,6 @@ export default class Player {
 
     die(){
         this.alive = false;
-        console.log(this.name + "est mort")
+        console.log(this.pseudo + "est mort")
     }
 }
