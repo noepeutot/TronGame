@@ -6,7 +6,7 @@ export default class Game {
         this.height = height;
         this.players = [];
         this.running = false;
-        this.localPlayerId = null;
+        this.localPlayerPseudo = null;
     }
 
     start() {
@@ -21,20 +21,20 @@ export default class Game {
         return this.players.find(p => p.isLocal);
     }
 
-    addLocalPlayer(idPlayer, name, color, startX, startY) {
-        const player = new Player(idPlayer, name, startX, startY, color);
+    addLocalPlayer(pseudo, color, startX, startY, direction) {
+        const player = new Player(pseudo, startX, startY, color, direction);
         player.isLocal = true;
-        this.localPlayerId = String(idPlayer);
+        this.localPlayerPseudo = pseudo;
         this.players.push(player);
-        console.log(name + " ajouté - couleur " + color);
+        console.log(pseudo + " ajouté - couleur " + color);
         return player;
     }
 
-    addRemotePlayer(idPlayer, name, color, startX, startY) {
-        const player = new Player(idPlayer, name, startX, startY, color);
+    addRemotePlayer(pseudo, color, startX, startY, direction) {
+        const player = new Player(pseudo, startX, startY, color, direction);
         player.isLocal = false;
         this.players.push(player);
-        console.log(name + " ajouté - couleur " + color);
+        console.log(pseudo + " ajouté - couleur " + color);
         return player;
     }
 
@@ -46,15 +46,15 @@ export default class Game {
         }
     }
 
-    turnRemotePlayer(idPlayer, direction){
-        let target = this.players.find(p => String(p.id) === idPlayer);
+    turnRemotePlayer(pseudo, direction){
+        let target = this.players.find(p => p.pseudo === pseudo);
         if (target) {
             target.setDirection(direction);
         }
     }
 
-    dieRemotePlayer(idPlayer){
-        let target = this.players.find(p => String(p.id) === idPlayer);
+    dieRemotePlayer(pseudo){
+        let target = this.players.find(p => p.pseudo === pseudo);
         if (target) {
             target.die();
         }

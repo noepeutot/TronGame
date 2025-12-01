@@ -20,7 +20,7 @@ export default class Controller {
             if (this.ws && this.ws.readyState === WebSocket.OPEN) {
                 this.ws.send(JSON.stringify({
                     type: 'turn',
-                    idPlayer : this.player.id,
+                    pseudo : this.player.pseudo,
                     direction: keyMap[e.key]
                 }));
                 console.log("déplacement envoyé au serveur websocket") // pour test
@@ -30,45 +30,67 @@ export default class Controller {
 
     handleServerMessage(msg){
         console.log(msg)
-        console.log("Type du message : " + msg.type);
+        console.log("Action du message : " + msg.type);
         
         if(!msg || !msg.type) return;
 
         
 
         switch (msg.type) {
-            case 'spawn':
+            case 'SPAWN':
                 // msg: {"type":"spawn", "idPlayer":"2", "name":"Jojo", "color":"red", "startX":10, "startY":10}
-                this.game.addRemotePlayer(msg.idPlayer, msg.name, msg.color, msg.startX, msg.startY);
+                // this.game.addRemotePlayer(msg.idPlayer, msg.name, msg.color, msg.startX, msg.startY);
+                players = msg.data.players;
+                players.forEach(i => {
+                    if (msg.data.players.pseudo == this.player.pseudo){
+                        this.game.addLocalplayer(
+                            i.pseudo,
+                            i.pseudo,
+                            i.color,
+                            i.position.x,
+                            i.position.y,
+                            i.direction
+                        )
+                    } else {
+                        this.game.addRemoteplayer(
+                            i.pseudo,
+                            i.pseudo,
+                            i.color,
+                            i.position.x,
+                            i.position.y,
+                            i.direction
+                        )
+                    }
+                });
                 break;
 
-            case 'turn':
+            case 'CHANGE_DIRECTION':
                 // msg: {"type":"turn", "idPlayer":"4", "direction":"LEFT"}
-                this.game.turnRemotePlayer(msg.idPlayer, msg.direction);
+                this.game.turnRemotePlayer(msg.pseudo, msg.direction);
                 break;
 
-            case 'collision':
+            case 'COLLISION':
                 // msg: {"type":"collision", "idPlayer":"1", "byWho":"wall"}
-                const id = String(msg.idPlayer);
-                const target = this.game.players.find(p => String(p.id) === id);
+                const pseudo = String(msg.pseudo);
+                const target = this.game.players.find(p => p.psuedo === pseudo);
                 
                 if (target){
 
-                    if (id === this.game.localPlayerId){
+                    if (pseudo === this.game.localPlayerPseudo){
                         this.player.die();
 
                         if (msg.byWho === 'wall'){
-                            console.log("Le joueur" + target.name + "s'est pris un mur");
+                            console.log("Le joueur" + target.pseudo + "s'est pris un mur");
                         }
                         if (msg.byWho === 'itself'){
-                            console.log("Le joueur" + target.name + "s'est mordu la queue");
+                            console.log("Le joueur" + target.pseudo + "s'est mordu la queue");
                         }
                         else{
-                            console.log(msg.byWho + "a tué le joueur" + target.name);
+                            console.log(msg.byWho + "a tué le joueur" + target.pseudo);
                         }
                     }
                     else{
-                        this.game.dieRemotePlayer(id);
+                        this.game.dieRemotePlayer(pseudo);
                     }
 
                 }
