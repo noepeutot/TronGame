@@ -16,23 +16,30 @@ console.log("Vue créée") // pour test
 // Connexion WebSocket
 const ws = new WebSocket("ws://localhost:9898");
 
+let controller;
+
 ws.onopen = function() {
     console.log("Connecté au serveur WebSocket !");
-    game.addPlayer("Joueur1", "cyan", 30, 30);
-    console.log("Joueur1 ajouté - couleur cyan") // pour test
-    const controller = new Controller(game.players[0], ws);
+    game.addLocalPlayer("1", "Joueur1", "cyan", 30, 30);
+    controller = new Controller(game.getLocalPlayer(), game, ws);
     game.start();
 
     // Boucle de jeu
     function loop() {
         game.update();
         renderer.draw(game);
-        renderer.updateScoreDisplay(game.players[0]);
+        renderer.updateScoreDisplay(game.getLocalPlayer());
         requestAnimationFrame(loop);
     }
-    loop();
+    setTimeout(loop(), 2000);
 };
 
 ws.onmessage = function(e) {
     console.log("Received: '" + e.data + "'");
+    try {
+        const msg = JSON.parse(e.data);
+        controller.handleServerMessage(msg);
+    } catch (err) {
+        console.warn("Message WS non JSON:", e.data);
+    }
 };
