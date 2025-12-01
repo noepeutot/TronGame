@@ -142,8 +142,7 @@ Le serveur démarre sur **`ws://localhost:9898`**
 | Action | Description | Quand |
 |--------|-------------|-------|
 | `QUEUE_UPDATE` | Mise à jour file | Auto (file) |
-| `GAME_PREPARING` | Partie trouvée | Auto (4 joueurs) |
-| `GAME_STATE` | État initial complet | Une fois (démarrage) |
+| `GAME_PREPARING` | Partie trouvée + état initial | Auto (4 joueurs) |
 | `TURN` | Changement direction | Auto (événement) |
 | `COLLISION` | Collision joueur | Auto (événement) |
 | `GAME_END` | Fin de partie | Auto (1 vivant) |
@@ -154,8 +153,9 @@ Le serveur démarre sur **`ws://localhost:9898`**
 
 Le serveur utilise un modèle de communication optimisé :
 
-- **État initial** : envoyé une fois au démarrage (`GAME_STATE`)
-- **Simulation côté client** : le client calcule les positions des joueurs localement
+- **État initial** : envoyé une fois dans `GAME_PREPARING` (joueurs, grille, positions)
+- **Simulation côté client** : le client calcule les positions des joueurs localement à chaque frame
 - **Événements uniquement** : le serveur envoie seulement les changements (`TURN`, `COLLISION`)
+- **Synchronisation légère** : le serveur vérifie les collisions et diffuse les événements critiques
 
 Cela permet au serveur de gérer beaucoup plus de parties simultanées avec une latence réduite.

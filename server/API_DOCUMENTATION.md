@@ -97,8 +97,7 @@ Rejoindre la file d'attente pour trouver une partie.
 **Quand la partie est prête (GAME_PREPARING):**
 ```json
 {
-  "type": "INFO",
-  "action": "GAME_PREPARING",
+  "type": "GAME_PREPARING",
   "message": "Partie trouvée ! Démarrage dans 3 secondes...",
   "data": {
     "gameId": "game_1",
@@ -107,11 +106,19 @@ Rejoindre la file d'attente pour trouver une partie.
     "players": [
       {
         "pseudo": "player1",
+        "index": 0,
         "color": "#FF0000",
         "position": { "x": 5, "y": 5 },
-        "direction": "RIGHT"
+        "direction": "RIGHT",
+        "alive": true,
+        "score": 0,
+        "kills": 0
       },
       // ... autres joueurs
+    ],
+    "grid": [
+      // Grille 50x50 : 0 = vide, 1-4 = trace du joueur (index+1)
+      // Les positions initiales des joueurs sont déjà marquées
     ]
   }
 }
@@ -196,41 +203,6 @@ Obtenir les statistiques en temps réel du serveur.
 ---
 
 ## Messages Serveur → Client (automatiques)
-
-### État initial du jeu (GAME_STATE)
-
-Envoyé une seule fois au démarrage de la partie.
-
-```json
-{
-  "type": "GAME_STATE",
-  "data": {
-    "gameId": "game_1",
-    "state": "PLAYING",
-    "gridSize": 50,
-    "players": [
-      {
-        "pseudo": "player1",
-        "index": 0,
-        "color": "#FF0000",
-        "position": { "x": 5, "y": 5 },
-        "direction": "RIGHT",
-        "alive": true,
-        "score": 0,
-        "kills": 0
-      },
-      // ... autres joueurs
-    ],
-    "grid": [
-      // Grille 50x50 : 0 = vide, 1-4 = trace du joueur (index+1)
-    ]
-  }
-}
-```
-
-**Note:** Ce message contient l'état complet initial. Ensuite, seuls les événements (TURN, COLLISION) sont envoyés.
-
----
 
 ### Changement de direction (TURN)
 
@@ -361,8 +333,8 @@ Toutes les erreurs renvoient un message avec le format :
 2. **LOGIN** : Client envoie ses identifiants
 3. **JOIN_QUEUE** : Client rejoint la file d'attente
 4. **QUEUE_UPDATE** : Client reçoit des mises à jour de la file
-5. **GAME_PREPARING** : 4 joueurs trouvés, préparation
-6. **GAME_STATE** : Client reçoit l'état initial complet (une seule fois)
+5. **GAME_PREPARING** : 4 joueurs trouvés, toutes les infos de la partie sont envoyées (joueurs, grille, positions initiales)
+6. **Countdown** : Attente de 3 secondes avant le démarrage
 7. **Boucle de jeu** :
    - Client simule le mouvement des joueurs localement
    - **CHANGE_DIRECTION** : Client envoie ses changements de direction

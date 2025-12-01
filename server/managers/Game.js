@@ -87,9 +87,6 @@ class Game {
     
     console.log(`[Game ${this.gameId}] Partie démarrée avec ${this.players.length} joueurs`);
     
-    // Envoyer l'état initial de la partie aux joueurs
-    this.broadcastGameState();
-    
     // Démarrer la boucle de jeu
     this.tickInterval = setInterval(() => {
       this.gameTick();
@@ -276,40 +273,6 @@ class Game {
 
     // Envoyer les résultats de la partie aux joueurs
     this.broadcastGameEnd(ranking);
-  }
-
-  /**
-   * Diffuse l'état de la partie à tous les joueurs
-   * (Utilisé uniquement au démarrage de la partie)
-   */
-  broadcastGameState() {
-    const gameState = {
-      type: "GAME_STATE",
-      data: {
-        gameId: this.gameId,
-        state: this.state,                  // État de la partie  
-        gridSize: this.gridSize,            // Taille de la grille
-        players: this.players.map(p => ({   // Liste des joueurs dans la partie et pour chaque joueur :
-          pseudo: p.pseudo,                     // Pseudo du joueur
-          index: p.index,                       // Index du joueur
-          color: p.color,                       // Couleur du joueur
-          position: p.position,                 // Position du joueur
-          direction: p.direction,               // Direction du joueur
-          alive: p.alive,                       // Indique si le joueur est vivant
-          score: p.score,                       // Score du joueur
-          kills: p.kills                        // Nombre de kills du joueur
-        })),
-        grid: this.grid                     // Grille de jeu
-      }
-    };
-
-    this.players.forEach(player => {
-      try {
-        player.connection.sendUTF(JSON.stringify(gameState));
-      } catch (error) {
-        console.error(`[Game ${this.gameId}] Erreur envoi état à ${player.pseudo}:`, error);
-      }
-    });
   }
 
   /**

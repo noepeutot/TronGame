@@ -58,8 +58,7 @@ class GameManager {
    */
   notifyGamePreparing(game) {
     const prepMessage = {
-      type: "INFO",
-      action: "GAME_PREPARING",
+      type: "GAME_PREPARING",
       message: `Partie trouvée ! Démarrage dans ${this.COUNTDOWN_DURATION} secondes...`,
       data: {
         gameId: game.gameId,
@@ -67,10 +66,15 @@ class GameManager {
         countdown: this.COUNTDOWN_DURATION,
         players: game.players.map(p => ({
           pseudo: p.pseudo,
+          index: p.index,
           color: p.color,
           position: p.position,
-          direction: p.direction
-        }))
+          direction: p.direction,
+          alive: p.alive,
+          score: p.score,
+          kills: p.kills
+        })),
+        grid: game.grid
       }
     };
 
