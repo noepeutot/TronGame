@@ -200,9 +200,9 @@ let playerName = localStorage.getItem("playerName") || "Joueur";
 const leaderboard = [
     { rank: 1, pseudo: "Alpha", score: 150, winrate: "80%" },
     { rank: 2, pseudo: "Bravo", score: 120, winrate: "60%" },
-    { rank: 3, pseudo: "Charlie", score: 90,  winrate: "50%" },
-    { rank: 4, pseudo: "Delta", score: 89,   winrate: "49%" },
-    { rank: 5, pseudo: "Echo", score: 75,    winrate: "40%" },
+    { rank: 3, pseudo: "Charlie", score: 90, winrate: "50%" },
+    { rank: 4, pseudo: "Delta", score: 89, winrate: "49%" },
+    { rank: 5, pseudo: "Echo", score: 75, winrate: "40%" },
 ];
 
 function loadPlayerRank() {
