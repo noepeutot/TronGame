@@ -1,8 +1,8 @@
 // Node.js WebSocket server script
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
-const WebSocketServer = require('websocket').server;
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const WebSocketServer = require("websocket").server;
 
 // Import des fonctions de connexion à la base de données et des services
 const connectDB = require("./config/db.js");
