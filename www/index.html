@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
@@ -17,4 +17,34 @@
     </div>
     <script type="module" src="./js/main.js"></script>
 </body>
+</html> -->
+
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <title>Tron Game</title>
+        <link rel="stylesheet" href="./css/index.css">
+    </head>
+    <body>
+        <!-- Interface de page d'acceuill -->>
+        <div id = "startScreen">
+            <h1>TRON</h1>
+            <button id="startSingleBtn">Solo</button>
+
+        </div>
+        <!-- Interface de jeu -->>
+        <div id = "gameScreen" style="display:none;">
+            <h1 class="title"> TRON </h1>
+            <div class="game-container">
+                <div class="player-info">
+                    <h2 class="player-name">Joueur 1</h2>
+                    <p class="score-label">Score</p>
+                    <p class="score-value" id="score">0</p>
+                </div>
+                <canvas id="gameCanvas" width="600" height="600"></canvas>
+            </div>
+        </div>
+        <script type="module" src="./js/main.js"></script>
+    </body>
 </html>

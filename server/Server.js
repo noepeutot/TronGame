@@ -27,7 +27,7 @@ const connections = new Map(); // connection -> pseudo
 
 server.listen(9898, () => console.log('Server is listening on port 9898 (localhost:9898)'));
 const wsServer = new WebSocketServer({
-    httpServer: server
+  httpServer: server,
 });
 wsServer.on('request', function(request) {
     const connection = request.accept(null, request.origin);
