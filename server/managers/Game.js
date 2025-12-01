@@ -113,9 +113,6 @@ class Game {
     // Mettre à jour les scores des joueurs
     this.updateScores();
 
-    // Envoyer l'état de la partie aux joueurs
-    this.broadcastGameState();
-
     // Vérifier si la partie est terminée
     if (this.isGameOver()) {
       // Terminer la partie
@@ -190,25 +187,14 @@ class Game {
     console.log(`[Game ${this.gameId}] ${player.pseudo} éliminé (${reason})`);
 
     // Si un autre joueur l'a tué, lui donner un kill
+    let killerPseudo = null;
     if (killerIndex !== null && killerIndex !== player.index) {
       this.players[killerIndex].kills += 1;
+      killerPseudo = this.players[killerIndex].pseudo;
     }
 
-    // Notifier le joueur de son élimination
-    try {
-      player.connection.sendUTF(JSON.stringify({
-        type: "INFO",
-        action: "PLAYER_ELIMINATED",
-        message: `Vous avez été éliminé ! (${reason})`,
-        data: {
-          reason,                       // Raison de l'élimination
-          finalScore: player.score,     // Score final du joueur
-          kills: player.kills           // Nombre de kills du joueur
-        }
-      }));
-    } catch (error) {
-      console.error(`[Game ${this.gameId}] Erreur notification élimination:`, error);
-    }
+    // Diffuser la collision à tous les joueurs
+    this.broadcastCollision(player.pseudo, reason, killerPseudo);
   }
 
   /**
@@ -249,6 +235,10 @@ class Game {
     }
 
     player.direction = newDirection;
+    
+    // Diffuser le changement de direction à tous les joueurs
+    this.broadcastTurn(player.pseudo, newDirection);
+    
     return true;
   }
 
@@ -290,6 +280,7 @@ class Game {
 
   /**
    * Diffuse l'état de la partie à tous les joueurs
+   * (Utilisé uniquement au démarrage de la partie)
    */
   broadcastGameState() {
     const gameState = {
@@ -301,6 +292,7 @@ class Game {
         gridSize: this.gridSize,            // Taille de la grille
         players: this.players.map(p => ({   // Liste des joueurs dans la partie et pour chaque joueur :
           pseudo: p.pseudo,                     // Pseudo du joueur
+          index: p.index,                       // Index du joueur
           color: p.color,                       // Couleur du joueur
           position: p.position,                 // Position du joueur
           direction: p.direction,               // Direction du joueur
@@ -317,6 +309,60 @@ class Game {
         player.connection.sendUTF(JSON.stringify(gameState));
       } catch (error) {
         console.error(`[Game ${this.gameId}] Erreur envoi état à ${player.pseudo}:`, error);
+      }
+    });
+  }
+
+  /**
+   * Diffuse un changement de direction à tous les joueurs
+   */
+  broadcastTurn(playerPseudo, newDirection) {
+    const turnMessage = {
+      type: "TURN",
+      idPlayer: playerPseudo,
+      direction: newDirection
+    };
+
+    this.players.forEach(player => {
+      try {
+        player.connection.sendUTF(JSON.stringify(turnMessage));
+      } catch (error) {
+        console.error(`[Game ${this.gameId}] Erreur envoi turn à ${player.pseudo}:`, error);
+      }
+    });
+  }
+
+  /**
+   * Diffuse une collision à tous les joueurs
+   */
+  broadcastCollision(playerPseudo, reason, killerPseudo = null) {
+    let byWho;
+    
+    if (reason === "wall") {
+      byWho = "wall";
+    } else if (reason === "disconnect") {
+      byWho = "disconnect";
+    } else if (reason === "trace") {
+      if (killerPseudo !== null && killerPseudo !== playerPseudo) {
+        byWho = killerPseudo; // Collision avec un autre joueur
+      } else {
+        byWho = "self"; // Collision avec sa propre trace
+      }
+    } else {
+      byWho = reason;
+    }
+
+    const collisionMessage = {
+      type: "COLLISION",
+      idPlayer: playerPseudo,
+      byWho: byWho
+    };
+
+    this.players.forEach(player => {
+      try {
+        player.connection.sendUTF(JSON.stringify(collisionMessage));
+      } catch (error) {
+        console.error(`[Game ${this.gameId}] Erreur envoi collision à ${player.pseudo}:`, error);
       }
     });
   }
