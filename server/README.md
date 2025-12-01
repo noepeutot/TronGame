@@ -95,6 +95,7 @@ Le serveur démarre sur **`ws://localhost:9898`**
 - Détection de collisions côté serveur
 - Scoring : temps de survie + kills × 100
 - Sauvegarde automatique en BD à la fin
+- **Architecture événementielle** : seuls les changements (TURN, COLLISION) sont diffusés
 
 ## 🔧 Fonctionnalités principales
 
@@ -142,8 +143,19 @@ Le serveur démarre sur **`ws://localhost:9898`**
 |--------|-------------|-------|
 | `QUEUE_UPDATE` | Mise à jour file | Auto (file) |
 | `GAME_PREPARING` | Partie trouvée | Auto (4 joueurs) |
-| `GAME_STATE` | État du jeu | Auto (10/sec) |
-| `PLAYER_ELIMINATED` | Élimination | Auto (collision) |
+| `GAME_STATE` | État initial complet | Une fois (démarrage) |
+| `TURN` | Changement direction | Auto (événement) |
+| `COLLISION` | Collision joueur | Auto (événement) |
 | `GAME_END` | Fin de partie | Auto (1 vivant) |
 
 📖 **Documentation complète** : `API_DOCUMENTATION.md`
+
+## 🎯 Architecture événementielle
+
+Le serveur utilise un modèle de communication optimisé :
+
+- **État initial** : envoyé une fois au démarrage (`GAME_STATE`)
+- **Simulation côté client** : le client calcule les positions des joueurs localement
+- **Événements uniquement** : le serveur envoie seulement les changements (`TURN`, `COLLISION`)
+
+Cela permet au serveur de gérer beaucoup plus de parties simultanées avec une latence réduite.
