@@ -80,9 +80,10 @@ async function checkLogin(pseudo, password) {
 }
 
 
-// Get leaderboard data
-async function getLeaderboard(limit = 10) {
-  // Fetch players sorted by total score in descending order
+
+// Get full leaderboard (no limit)
+async function getLeaderboard() {
+  // Fetch ALL players sorted by total score in descending order
   let players = await Player.find(
     {},
     {
@@ -97,10 +98,8 @@ async function getLeaderboard(limit = 10) {
     const played = player.stats.games_played;
     const won = player.stats.games_won;
 
-    const winrate =
-      played > 0 ? Math.round((won / played) * 100) : 0;
+    const winrate = played > 0 ? Math.round((won / played) * 100) : 0;
 
-    // Return player data with rank and winrate
     return {
       rank: index + 1,
       pseudo: player.pseudo,
@@ -109,10 +108,7 @@ async function getLeaderboard(limit = 10) {
     };
   });
 
-  // Limit to X players
-  players = players.slice(0, limit);
-
-  // Return leaderboard data
+  // Return ALL players
   return {
     type: "success",
     action: "leaderboard",
@@ -120,4 +116,47 @@ async function getLeaderboard(limit = 10) {
   };
 }
 
-module.exports = {createPlayer,checkLogin,getLeaderboard};
+
+// Get leaderboard data FOR ONE player
+async function getPlayerRank(pseudo) {
+  // Fetch ALL players sorted by total score
+  let players = await Player.find(
+    {},
+    { pseudo: 1, stats: 1, _id: 0 }
+  ).sort({ "stats.score_total": -1 });
+
+  // Compute ranks + winrates
+  players = players.map((player, index) => {
+    const played = player.stats.games_played;
+    const won = player.stats.games_won;
+
+    const winrate = played > 0 ? Math.round((won / played) * 100) : 0;
+
+    return {
+      rank: index + 1,
+      pseudo: player.pseudo,
+      score: player.stats.score_total,
+      winrate: winrate
+    };
+  });
+
+  // Find the requested player
+  const playerData = players.find(p => p.pseudo === pseudo);
+
+  if (!playerData) {
+    return {
+      type: "error",
+      action: "player_rank",
+      message: "Player not found"
+    };
+  }
+
+  // Return ONLY that player's ranking
+  return {
+    type: "success",
+    action: "player_rank",
+    data: playerData
+  };
+}
+
+module.exports = {createPlayer,checkLogin,getLeaderboard,getPlayerRank};

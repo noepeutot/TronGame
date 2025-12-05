@@ -62,6 +62,16 @@ wsServer.on('request', function(request) {
                     ));
                     break;
 
+                case "PLAYER_RANK": // Récupération du rang d'un joueur
+                    if (!msg.pseudo) {
+                        connection.sendUTF(JSON.stringify({
+                            type: "error",
+                            action: "player_rank",
+                            message: "Player not found"
+                        }));
+                        break;
+                    }
+
                 case "JOIN_QUEUE": // Rejoindre la file d'attente
                     const pseudo = connections.get(connection);
                     
