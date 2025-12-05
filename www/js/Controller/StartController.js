@@ -1,16 +1,13 @@
-import StartView from "../View/StartView.js";
+import ViewLoader from "../ViewLoader.js";
+import GameController from "./GameController.js";
 
 export default class StartController {
-  constructor(startGameCallback) {
-    this.view = new StartView();
+  async show() {
+    await ViewLoader.load("js/View/start.html");
 
-    this.view.onStart(() => {
-      this.view.hide();
-      startGameCallback();
-    });
-  }
-
-  show() {
-    this.view.show();
+    document.getElementById("startSingleBtn").onclick = () => {
+      const game = new GameController();
+      game.start();
+    };
   }
 }

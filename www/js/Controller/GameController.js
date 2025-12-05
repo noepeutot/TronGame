@@ -1,29 +1,70 @@
-// js/Controller/GameController.js
 import Game from "../Model/Game.js";
-import Renderer from "../View/Renderer.js";
-import GameView from "../View/GameView.js";
 import PlayerController from "./PlayerController.js";
+import ViewLoader from "../ViewLoader.js";
 
 export default class GameController {
   constructor() {
-    this.view = new GameView();
     this.canvas = null;
+    this.ctx = null;
+    this.cellSize = 10;
+
     this.game = null;
-    this.renderer = null;
     this.ws = null;
     this.playerController = null;
+
+    // C'est la méthode de View/Renderer.js originale.
+    this.renderer = {
+      clear: () => {
+        this.ctx.fillStyle = "black";
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      },
+
+      drawPlayer: (player) => {
+        const ctx = this.ctx;
+        const cellSize = this.cellSize;
+
+        ctx.fillStyle = player.color;
+
+        // trace du joueur
+        for (const pos of player.trail) {
+          ctx.fillRect(pos.x * cellSize, pos.y * cellSize, cellSize, cellSize);
+        }
+
+        // tête du joueur
+        ctx.fillRect(
+          player.x * cellSize,
+          player.y * cellSize,
+          cellSize,
+          cellSize
+        );
+      },
+
+      updateScoreDisplay: (player) => {
+        const scoreElement = document.getElementById("score");
+        if (scoreElement) scoreElement.textContent = player.score;
+      },
+
+      draw: (game) => {
+        this.renderer.clear();
+
+        for (const player of this.game.players) {
+          if (player.alive) {
+            this.renderer.drawPlayer(player);
+          }
+        }
+      },
+    };
   }
 
-  start() {
-    this.view.show();
+  async start() {
+    await ViewLoader.load("js/View/game.html");
 
-    this.canvas = this.view.canvas;
-    console.log("Canvas HTML récupéré");
+    this.canvas = document.getElementById("gameCanvas");
+    this.ctx = this.canvas.getContext("2d");
 
     this.game = new Game(60, 60);
     console.log("Jeu créé");
 
-    this.renderer = new Renderer(this.canvas, 10);
     console.log("Vue créée");
 
     this.ws = new WebSocket("ws://localhost:9898");
