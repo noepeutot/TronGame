@@ -40,8 +40,8 @@ class GameManager {
 
     console.log(`[GameManager] Partie ${gameId} créée avec ${players.length} joueurs`);
     
-    // Notifier les joueurs que la partie se prépare
-    this.notifyGamePreparing(game);
+    // Notifier les joueurs que la partie commence
+    this.notifyGameStarting(game);
     
     // Démarrer la partie après le décompte
     setTimeout(() => {
@@ -54,36 +54,28 @@ class GameManager {
   }
 
   /**
-   * Notifie les joueurs que la partie se prépare
+   * Notifie les joueurs que la partie commence
    */
-  notifyGamePreparing(game) {
-    const prepMessage = {
-      type: "GAME_PREPARING",
-      message: `Partie trouvée ! Démarrage dans ${this.COUNTDOWN_DURATION} secondes...`,
+  notifyGameStarting(game) {
+    const startingMessage = {
+      type: "GAME_STARTING",
       data: {
-        gameId: game.gameId,
         gridSize: game.gridSize,
         countdown: this.COUNTDOWN_DURATION,
         players: game.players.map(p => ({
           pseudo: p.pseudo,
-          index: p.index,
           color: p.color,
           position: p.position,
-          direction: p.direction,
-          alive: p.alive,
-          score: p.score,
-          kills: p.kills
-        })),
-        grid: game.grid
-      }
+          direction: p.direction
+        }))}
     };
 
     // Envoyer la notification à tous les joueurs de la partie
     game.players.forEach(player => {
       try {
-        player.connection.sendUTF(JSON.stringify(prepMessage));
+        player.connection.sendUTF(JSON.stringify(startingMessage));
       } catch (error) {
-        console.error(`[GameManager] Erreur notification préparation à ${player.pseudo}:`, error);
+        console.error(`[GameManager] Erreur notification démarrage à ${player.pseudo}:`, error);
       }
     });
   }

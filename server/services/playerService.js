@@ -14,9 +14,10 @@ async function createPlayer(pseudo, password) {
   const existing = await Player.findOne({ pseudo_lower: pseudoLower });
   if (existing) {
     return {
-      type: "error",
-      action: "register",
-      message: "Pseudo déjà existant."
+      type: "REGISTER_ERROR",
+      data: {
+        message: "Pseudo déjà existant."
+      }
     };
   }
 
@@ -31,9 +32,10 @@ async function createPlayer(pseudo, password) {
   });
 
   return {
-    type: "success",
-    action: "register",
-    message: `Joueur ${pseudo} créé.`
+    type: "REGISTER_SUCCESS",
+    data: {
+      message: `Joueur ${pseudo} créé.`
+    }
   };
 }
 
@@ -49,9 +51,10 @@ async function checkLogin(pseudo, password) {
   // If player not found
   if (!player) {
     return {
-      type: "error",
-      action: "login",
-      message: "Pseudo introuvable."
+      type: "LOGIN_ERROR",
+      data: {
+        message: "Pseudo introuvable."
+      }
     };
   }
 
@@ -61,9 +64,10 @@ async function checkLogin(pseudo, password) {
   // If password does not match
   if (!match) {
     return {
-      type: "error",
-      action: "login",
-      message: "Mot de passe incorrect."
+      type: "LOGIN_ERROR",
+      data: {
+        message: "Mot de passe incorrect."
+      }
     };
   }
 
@@ -73,9 +77,10 @@ async function checkLogin(pseudo, password) {
 
   // Successful login
   return {
-    type: "success",
-    action: "login",
-    message: "Connexion réussie."
+    type: "LOGIN_SUCCESS",
+    data: {
+      message: "Connexion réussie."
+    }
   };
 }
 
@@ -110,9 +115,10 @@ async function getLeaderboard() {
 
   // Return ALL players
   return {
-    type: "success",
-    action: "leaderboard",
-    data: players
+    type: "LEADERBOARD_SUCCESS",
+    data: {
+      players: players
+    }
   };
 }
 

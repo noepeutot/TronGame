@@ -50,7 +50,7 @@ wsServer.on('request', function(request) {
                     connection.sendUTF(JSON.stringify(loginResult));
                     
                     // Si connexion réussie, associer la connexion au pseudo
-                    if (loginResult.type === "success" || loginResult.type === "SUCCESS") {
+                    if (loginResult.type === "LOGIN_SUCCESS") {
                         connections.set(connection, data.pseudo);
                         console.log(`[Server] ${data.pseudo} connecté`);
                     }
@@ -77,9 +77,10 @@ wsServer.on('request', function(request) {
                     
                     if (!pseudo) {
                         connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "JOIN_QUEUE",
-                            message: "Vous devez être connecté pour rejoindre une partie."
+                            type: "JOIN_QUEUE_ERROR",
+                            data: {
+                                message: "Vous devez être connecté pour rejoindre une partie."
+                            }
                         }));
                         break;
                     }
@@ -87,9 +88,10 @@ wsServer.on('request', function(request) {
                     // Vérifier si le joueur n'est pas déjà dans une partie
                     if (gameManager.isPlayerInGame(pseudo)) {
                         connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "JOIN_QUEUE",
-                            message: "Vous êtes déjà dans une partie en cours."
+                            type: "JOIN_QUEUE_ERROR",
+                            data: {
+                                message: "Vous êtes déjà dans une partie en cours."
+                            }
                         }));
                         break;
                     }
@@ -119,18 +121,20 @@ wsServer.on('request', function(request) {
                     
                     if (!playerPseudo) {
                         connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "CHANGE_DIRECTION",
-                            message: "Vous devez être connecté."
+                            type: "CHANGE_DIRECTION_ERROR",
+                            data: {
+                                message: "Vous devez être connecté."
+                            }
                         }));
                         break;
                     }
 
                     if (!data.direction) {
                         connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "CHANGE_DIRECTION",
-                            message: "Direction manquante."
+                            type: "CHANGE_DIRECTION_ERROR",
+                            data: {
+                                message: "Direction manquante."
+                            }
                         }));
                         break;
                     }
@@ -139,9 +143,10 @@ wsServer.on('request', function(request) {
                     const validDirections = ["UP", "DOWN", "LEFT", "RIGHT"];
                     if (!validDirections.includes(data.direction)) {
                         connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "CHANGE_DIRECTION",
-                            message: "Direction invalide."
+                            type: "CHANGE_DIRECTION_ERROR",
+                            data: {
+                                message: "Direction invalide."
+                            }
                         }));
                         break;
                     }
@@ -151,9 +156,10 @@ wsServer.on('request', function(request) {
                     
                     if (!success) {
                         connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "CHANGE_DIRECTION",
-                            message: "Impossible de changer de direction."
+                            type: "CHANGE_DIRECTION_ERROR",
+                            data: {
+                                message: "Impossible de changer de direction."
+                            }
                         }));
                     }
                     break;
@@ -170,8 +176,7 @@ wsServer.on('request', function(request) {
                         games: gameManager.getStats()
                     };
                     connection.sendUTF(JSON.stringify({
-                        type: "SUCCESS",
-                        action: "STATS",
+                        type: "STATS",
                         data: stats
                     }));
                     break;
@@ -180,7 +185,9 @@ wsServer.on('request', function(request) {
             console.error('[Server] Erreur traitement message:', error);
             connection.sendUTF(JSON.stringify({
                 type: "ERROR",
-                message: "Erreur serveur lors du traitement du message"
+                data: {
+                    message: "Erreur serveur lors du traitement du message"
+                }
             }));
         }
     });

@@ -23,9 +23,10 @@ class QueueManager {
     
     if (alreadyInQueue) {
       return {
-        type: "ERROR",
-        action: "JOIN_QUEUE",
-        message: "Vous êtes déjà dans la file d'attente."
+        type: "JOIN_QUEUE_ERROR",
+        data: {
+          message: "Vous êtes déjà dans la file d'attente."
+        }
       };
     }
 
@@ -40,9 +41,7 @@ class QueueManager {
 
     // Notifier le joueur qu'il a rejoint la file
     return {
-      type: "SUCCESS",
-      action: "JOIN_QUEUE",
-      message: `En attente... (${this.waitingPlayers.length}/${this.PLAYERS_PER_GAME} joueurs)`,
+      type: "JOIN_QUEUE_SUCCESS",
       data: {
         position: this.waitingPlayers.length,
         playersNeeded: this.PLAYERS_PER_GAME
@@ -87,12 +86,9 @@ class QueueManager {
     this.waitingPlayers.forEach((player, index) => {
       try {
         player.connection.sendUTF(JSON.stringify({
-          type: "INFO",
-          action: "QUEUE_UPDATE",
-          message: `En attente... (${this.waitingPlayers.length}/${this.PLAYERS_PER_GAME} joueurs)`,
+          type: "QUEUE_UPDATE",
           data: {
             position: index + 1,
-            totalWaiting: this.waitingPlayers.length,
             playersNeeded: this.PLAYERS_PER_GAME
           }
         }));

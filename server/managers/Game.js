@@ -281,8 +281,10 @@ class Game {
   broadcastTurn(playerPseudo, newDirection) {
     const turnMessage = {
       type: "TURN",
-      pseudo: playerPseudo,
-      direction: newDirection
+      data: {
+        pseudo: playerPseudo,
+        direction: newDirection
+      }
     };
 
     this.players.forEach(player => {
@@ -300,15 +302,15 @@ class Game {
   broadcastCollision(playerPseudo, reason, killerPseudo = null) {
     let byWho;
     
-    if (reason === "wall") {
-      byWho = "wall";
-    } else if (reason === "disconnect") {
-      byWho = "disconnect";
-    } else if (reason === "trace") {
+    if (reason === "WALL") {
+      byWho = "WALL";
+    } else if (reason === "DISCONNECT") {
+      byWho = "DISCONNECT";
+    } else if (reason === "TRACE") {
       if (killerPseudo !== null && killerPseudo !== playerPseudo) {
         byWho = killerPseudo; // Collision avec un autre joueur
       } else {
-        byWho = "self"; // Collision avec sa propre trace
+        byWho = "SELF"; // Collision avec sa propre trace
       }
     } else {
       byWho = reason;
@@ -316,8 +318,10 @@ class Game {
 
     const collisionMessage = {
       type: "COLLISION",
-      pseudo: playerPseudo,
-      byWho: byWho
+      data: {
+        pseudo: playerPseudo,
+        byWho: byWho
+      }
     };
 
     this.players.forEach(player => {
@@ -334,11 +338,8 @@ class Game {
    */
   broadcastGameEnd(ranking) {
     const endMessage = {
-      type: "SUCCESS",
-      action: "GAME_END",
-      message: `Partie terminée ! Gagnant : ${ranking[0].pseudo}`,
+      type: "GAME_END",
       data: {
-        gameId: this.gameId,                                            // ID de la partie
         duration: Math.floor((this.endTime - this.startTime) / 1000),   // Durée de la partie en secondes
         ranking: ranking.map((p, index) => ({   // Liste des joueurs dans la partie et pour chaque joueur :
           rank: index + 1,                          // Rang du joueur

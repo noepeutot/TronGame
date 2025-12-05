@@ -38,10 +38,11 @@ async function addGame(playersData) {
   await game.save();
 
   return {
-    type: "success",
-    action: "addGame",
-    message: "Partie enregistrée.",
-    data: { gameId: game._id }
+    type: "ADD_GAME_SUCCESS",
+    data: {
+      message: "Partie enregistrée.",
+      gameId: game._id
+    }
   };
 }
 
