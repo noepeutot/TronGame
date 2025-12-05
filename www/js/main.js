@@ -1,26 +1,32 @@
+/* ============================================================
+   IMPORTS
+   ============================================================ */
+
 import Game from './Model/Game.js';
 import Renderer from './View/Renderer.js';
 import Controller from './Controller/Controller.js';
 
 
-// --- Gestion des vues (lobby / game) ---
+/* ============================================================
+   SYSTEME DE VUES (ACCUEIL / LOBBY / GAME / CLASSEMENT)
+   ============================================================ */
 
-function showView(idView) {
-    const views = document.querySelectorAll('.view');
-    views.forEach(v => v.classList.remove('active'));
-
-    const target = document.getElementById(idView);
-    if (target) {
-        target.classList.add('active');
-    }
+function showView(id) {
+    document.querySelectorAll(".view")
+        .forEach(v => v.classList.add("hidden"));
+    const view = document.getElementById(id);
+    if (view) view.classList.remove("hidden");
 }
 
-// --- État de la salle d'attente côté client ---
+
+/* ============================================================
+   LOBBY (ÉTAT + AFFICHAGE)
+   ============================================================ */
 
 const lobbyState = {
     maxPlayers: 4,
-    players: [],          // { id, name }
-    countdownSeconds: null // null = pas de compte à rebours en cours
+    players: [],              // { id, name }
+    countdownSeconds: null    // null = pas de compte à rebours
 };
 
 function renderLobby() {
@@ -30,10 +36,8 @@ function renderLobby() {
 
     if (!info || !list || !status) return;
 
-    // "Joueurs connectés : X / Y"
     info.textContent = `Joueurs connectés : ${lobbyState.players.length} / ${lobbyState.maxPlayers}`;
 
-    // Liste des joueurs
     list.innerHTML = '';
     lobbyState.players.forEach(p => {
         const li = document.createElement('li');
@@ -44,114 +48,101 @@ function renderLobby() {
     const remaining = lobbyState.maxPlayers - lobbyState.players.length;
 
     if (remaining > 0) {
-        // Pas assez de joueurs : pas de timer
         lobbyState.countdownSeconds = null;
         status.textContent = `En attente de ${remaining} joueur${remaining > 1 ? 's' : ''}...`;
     } else {
-        // Lobby complet
         if (!countdownStarted) {
-            // On démarre le compte à rebours UNE seule fois
             startCountdown();
-            return; // startCountdown rappellera renderLobby()
+            return;
         }
 
-        // Timer en cours ?
         if (lobbyState.countdownSeconds !== null && lobbyState.countdownSeconds > 0) {
-            status.textContent =
-                `La partie commence dans ${lobbyState.countdownSeconds} seconde${lobbyState.countdownSeconds > 1 ? 's' : ''}...`;
+            status.textContent = `La partie commence dans ${lobbyState.countdownSeconds} seconde${lobbyState.countdownSeconds > 1 ? 's' : ''}...`;
         } else {
-            // Normalement, on ne reste pas longtemps dans cet état :
             status.textContent = 'La partie commence !';
         }
     }
 }
 
 
+/* ============================================================
+   LOBBY – COMPTE À REBOURS
+   ============================================================ */
+
+let countdownStarted = false;
+let countdownInterval = null;
+
 function startCountdown() {
     countdownStarted = true;
     lobbyState.countdownSeconds = 10;
-    renderLobby(); // affiche "La partie commence dans 10 secondes..."
+    renderLobby();
 
     countdownInterval = setInterval(() => {
         lobbyState.countdownSeconds--;
 
         if (lobbyState.countdownSeconds > 0) {
-            renderLobby(); // met à jour le texte à l'écran
+            renderLobby();
         } else {
             clearInterval(countdownInterval);
             countdownInterval = null;
             lobbyState.countdownSeconds = null;
 
-            renderLobby(); // affiche "La partie commence !"
-            startGame();   // on lance la partie
+            renderLobby();
+            startGame();
         }
     }, 1000);
 }
 
 
-// --- Simulation de lobby pour test (sans serveur) ---
+/* ============================================================
+   LOBBY – SIMULATION (MODE SANS SERVEUR)
+   ============================================================ */
 
 function initFakeLobby() {
     lobbyState.maxPlayers = 4;
 
-    // Au début : 2 joueurs
     lobbyState.players = [
         { id: '1', name: 'Kadir' },
-        { id: '2', name: 'Célia' }
+        { id: '2', name: 'Pablo' }
     ];
     renderLobby();
 
-    // Après 2 secondes : 1 joueur de plus
     setTimeout(() => {
         lobbyState.players.push({ id: '3', name: 'Yang' });
         renderLobby();
     }, 2000);
 
-    // Après 4 secondes : encore 1 joueur
     setTimeout(() => {
         lobbyState.players.push({ id: '4', name: 'Noé' });
         renderLobby();
-
-        // Ici, plus tard, on pourra lancer la partie automatiquement :
-        // startGame();
     }, 4000);
 }
 
-// --- Logique du jeu (ton ancien code, mais rangé dans startGame) ---
+
+/* ============================================================
+   JEU (GAME ENGINE + RENDERER + CONTROLLER)
+   ============================================================ */
 
 let game = null;
 let renderer = null;
 let controller = null;
 let ws = null;
 let gameStarted = false;
-let countdownStarted = false;
-let countdownInterval = null;
-
 
 function startGame() {
     if (gameStarted) return;
     gameStarted = true;
 
     console.log('Lancement de la partie depuis la salle d’attente');
-
-    // On affiche la vue "jeu"
     showView('view-game');
 
     const canvas = document.getElementById('gameCanvas');
-    console.log("Canvas HTML récupéré");
 
     game = new Game(60, 60);
-    console.log("Jeu créé");
-
     renderer = new Renderer(canvas, 10);
-    console.log("Vue créée");
 
-    if (!ws) {
-        // si la connexion WebSocket n’est pas encore prête, on peut quand même lancer le jeu localement
-        console.warn("WebSocket non initialisé, le jeu tourne en local.");
-    }
+    if (!ws) console.warn("WebSocket non initialisé, jeu local.");
 
-    // Joueur local (en attendant des infos du serveur)
     game.addLocalPlayer("1", "Joueur1", "cyan", 30, 30);
     controller = new Controller(game.getLocalPlayer(), game, ws);
     game.start();
@@ -163,60 +154,157 @@ function startGame() {
         requestAnimationFrame(loop);
     }
 
-    // ton setTimeout précédent appelait loop() tout de suite
-    // ici on lance juste la boucle directement :
     loop();
 }
 
-// --- WebSocket (reprend ta logique, adaptée) ---
+
+/* ============================================================
+   WEBSOCKET (CONNEXION SERVEUR)
+   ============================================================ */
 
 function setupWebSocket() {
     ws = new WebSocket("ws://localhost:9898");
 
-    ws.onopen = function() {
+    ws.onopen = () => {
         console.log("Connecté au serveur WebSocket !");
-        // plus tard : on pourra envoyer au serveur des infos de lobby ou de joueur
     };
 
-    ws.onmessage = function(e) {
-        console.log("Received: '" + e.data + "'");
-
+    ws.onmessage = (e) => {
+        console.log("Received:", e.data);
         let msg;
+
         try {
             msg = JSON.parse(e.data);
-        } catch (err) {
-            console.warn("Message WS non JSON:", e.data);
+        } catch {
+            console.warn("Message non JSON:", e.data);
             return;
         }
 
-        // Ici on pourra gérer des messages liés au lobby plus tard, ex:
-        // if (msg.type === 'lobbyUpdate') { ... }
-
-        // Pour l’instant on garde ta logique jeu
         if (controller && msg.type) {
             controller.handleServerMessage(msg);
         }
     };
 
-    ws.onclose = function() {
+    ws.onclose = () => {
         console.log("WebSocket fermé");
     };
 }
 
-// --- Point d'entrée ---
 
-window.addEventListener('load', () => {
-    // On commence sur la salle d'attente
-    showView('view-lobby');
+/* ============================================================
+   CLASSEMENT – LOGIQUE
+   ============================================================ */
 
-    // Affichage initial
-    renderLobby();
+let playerName = localStorage.getItem("playerName") || "Joueur";
 
-    // Pour l’instant : simulation de joueurs qui entrent dans le lobby
-    initFakeLobby();
+const leaderboard = [
+    { rank: 1, pseudo: "Alpha", score: 150, winrate: "80%" },
+    { rank: 2, pseudo: "Bravo", score: 120, winrate: "60%" },
+    { rank: 3, pseudo: "Charlie", score: 90,  winrate: "50%" },
+    { rank: 4, pseudo: "Delta", score: 89,   winrate: "49%" },
+    { rank: 5, pseudo: "Echo", score: 75,    winrate: "40%" },
+];
 
-    // On prépare la connexion WebSocket (comme avant)
-    setupWebSocket();
+function loadPlayerRank() {
+    const tbody = document.getElementById("playerRankBody");
+    tbody.innerHTML = "";
+
+    const player = leaderboard.find(p => p.pseudo === playerName);
+
+    if (player) {
+        tbody.innerHTML = `
+            <tr>
+                <td>${player.rank}</td>
+                <td>${player.pseudo}</td>
+                <td>${player.score}</td>
+                <td>${player.winrate}</td>
+            </tr>`;
+    } else {
+        tbody.innerHTML = `<tr><td colspan="4">Non classé</td></tr>`;
+    }
+}
+
+
+/* ============================================================
+   CLASSEMENT – PAGINATION
+   ============================================================ */
+
+let currentPage = 1;
+let rowsPerPage = 10; // Nombre de lignes par page, A ajuster, volontairement mis bas pour qu'on ait pas a créer plein de joueurs
+
+function renderPaginatedLeaderboard(leaderboard) {
+    const tbody = document.getElementById("classementBody");
+    tbody.innerHTML = "";
+
+    const start = (currentPage - 1) * rowsPerPage;
+    const pageData = leaderboard.slice(start, start + rowsPerPage);
+
+    pageData.forEach(p => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${p.rank}</td>
+                <td>${p.pseudo}</td>
+                <td>${p.score}</td>
+                <td>${p.winrate}</td>
+            </tr>`;
+    });
+
+    renderPaginationControls(leaderboard.length);
+}
+
+function renderPaginationControls(totalItems) {
+    const container = document.getElementById("paginationControls");
+    container.innerHTML = "";
+
+    const totalPages = Math.ceil(totalItems / rowsPerPage);
+    if (totalPages <= 1) return;
+
+    container.innerHTML = `
+        <button id="prevPage" ${currentPage === 1 ? "disabled" : ""}>◀</button>
+        <span>Page ${currentPage} / ${totalPages}</span>
+        <button id="nextPage" ${currentPage === totalPages ? "disabled" : ""}>▶</button>
+    `;
+
+    document.getElementById("prevPage").onclick = () => {
+        currentPage--;
+        renderPaginatedLeaderboard(window.cachedLeaderboard);
+    };
+
+    document.getElementById("nextPage").onclick = () => {
+        currentPage++;
+        renderPaginatedLeaderboard(window.cachedLeaderboard);
+    };
+}
+
+function loadClassementPage() {
+    window.cachedLeaderboard = leaderboard;
+    currentPage = 1;
+    renderPaginatedLeaderboard(leaderboard);
+}
+
+
+/* ============================================================
+   INITIALISATION DOM
+   ============================================================ */
+
+window.addEventListener("DOMContentLoaded", () => {
+    showView("view-accueil");
+
+    document.getElementById("playerNameDisplay").innerText = playerName;
+
+    document.getElementById("btnJouer").onclick = () => {
+        showView("view-lobby");
+        renderLobby();
+        initFakeLobby();
+    };
+
+    document.getElementById("btnVoirClassement").onclick = () => {
+        loadPlayerRank();
+        loadClassementPage();
+        showView("view-classement");
+    };
+
+    document.getElementById("btnRetourAccueil").onclick = () => {
+        showView("view-accueil");
+    };
 });
-
-

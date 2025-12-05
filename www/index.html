@@ -7,15 +7,29 @@
 </head>
 <body>
 
-    <!-- SALLE D'ATTENTE -->
-    <div id="view-lobby" class="view active">
+    <!-- ACCUEIL -->
+    <div id="view-accueil" class="view active">
         <div class="lobby-outer-border">
-            <!-- TITRE DANS LE CADRE EXTERIEUR -->
-            <h1 class="title lobby-title">TRON GAME</h1>
+            <h1 class="title">TRON GAME</h1>
 
-            <!-- TOUT LE RESTE DANS LE CADRE INTERIEUR -->
+            <div class="welcome-line">
+                <h2 class="title">Bienvenue</h2>
+                <h2 class="title" id="playerNameDisplay"></h2>
+            </div>
+
+            <div class="menu">
+                <button id="btnJouer" class="btn play-btn">Jouer</button>
+                <button id="btnVoirClassement" class="btn leaderboard-btn">Voir le classement</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SALLE D'ATTENTE -->
+    <div id="view-lobby" class="view hidden">
+        <div class="lobby-outer-border">
+            <h1 class="title lobby-title">TRON GAME</h1>
             <div class="lobby-inner-border">
-                <h2 class="subtitle">Salle d'attente</h2>
+                <h2 class="title">Salle d'attente</h2>
 
                 <p id="lobby-info" class="lobby-info">
                     Joueurs connectés : 0 / 4
@@ -30,11 +44,8 @@
         </div>
     </div>
 
-
-
-
-    <!-- JEU -->
-    <div id="view-game" class="view">
+    <!-- JEU : Attention inchangé -->
+    <div id="view-game" class="view hidden">
         <h1 class="title">TRON GAME</h1>
 
         <div class="game-container">
@@ -47,6 +58,50 @@
             <canvas id="gameCanvas" width="600" height="600"></canvas>
         </div>
     </div>
+
+    <!-- PAGE CLASSEMENT -->
+    <div id="view-classement" class="view hidden">
+        <div class="lobby-outer-border">
+            <h1 class="title">TRON GAME</h1>
+            <h2 class="title">CLASSEMENT</h2>
+
+            <button id="btnRetourAccueil" class="btn">← Retour à l'accueil</button>
+
+            <!-- Tableau rang du joueur connecté -->
+            <div id="playerRank" class="playerRankSection table-classement">
+                <h3 class="title">Votre Rang</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rang</th>
+                            <th>Joueur</th>
+                            <th>Score</th>
+                            <th>Winrate</th>
+                        </tr>
+                    </thead>
+                    <tbody id="playerRankBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Tableau classement global -->
+            <div class="leaderboard table-classement">
+                <h3 class="title">Classement des joueurs</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rang</th>
+                            <th>Joueur</th>
+                            <th>Score</th>
+                            <th>Winrate</th>
+                        </tr>
+                    </thead>
+                    <tbody id="classementBody"></tbody>
+                </table>
+                <!-- Gestion des pages -->
+                <div id="paginationControls" class="pagination"></div>
+            </div>
+        </div>
+    </div>    
 
     <script type="module" src="./js/main.js"></script>
 </body>
