@@ -7,6 +7,11 @@ import AppController from './Controller/AppController.js';
 window.addEventListener("DOMContentLoaded", () => {
     // Créer et initialiser le contrôleur principal
     const app = new AppController();
-    
+
     console.log("Application Tron initialisée");
 });
+
+// TODO: à supprimer
+import LoginController from "./Controller/LoginController.js";
+
+new LoginController().show();
