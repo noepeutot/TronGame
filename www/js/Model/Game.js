@@ -44,19 +44,25 @@ export default class Game {
     update() {
         const localPlayer = this.getLocalPlayer();
         for (const player of this.players) {
-            player.move();
-            localPlayer.updateScore();
+            // Ne déplacer que les joueurs vivants
+            if (player.alive) {
+                player.move();
+            }
+            // Mettre à jour le score uniquement si le joueur local est vivant
+            if (localPlayer && localPlayer.alive) {
+                localPlayer.updateScore();
+            }
         }
     }
 
-    turnRemotePlayer(pseudo, direction){
+    turnRemotePlayer(pseudo, direction) {
         let target = this.players.find(p => p.pseudo === pseudo);
         if (target) {
             target.setDirection(direction);
         }
     }
 
-    dieRemotePlayer(pseudo){
+    dieRemotePlayer(pseudo) {
         let target = this.players.find(p => p.pseudo === pseudo);
         if (target) {
             target.die();

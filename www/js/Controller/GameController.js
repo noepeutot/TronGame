@@ -9,15 +9,19 @@ export default class GameController {
     constructor(gameView, websocket) {
         this.gameView = gameView;
         this.ws = websocket;
-        
+
         // Modèles
         this.game = null;
         this.renderer = null;
         this.playerController = null;
-        
+
         // État
-        this.playerName = localStorage.getItem('playerName') || 'Joueur';
+        this.playerName = sessionStorage.getItem('playerName') || 'Joueur';
         this.isRunning = false;
+
+        // Timing pour synchroniser avec le serveur
+        this.tickRate = 1000; // 1000ms = 1 tick/seconde (doit correspondre au serveur)
+        this.lastUpdateTime = 0;
     }
 
     /**
@@ -25,14 +29,24 @@ export default class GameController {
      */
     startFromServer(gameData) {
         console.log("Démarrage de la partie", gameData);
-        
+
+        // Récupérer le tickRate du serveur
+        this.tickRate = gameData.tickRate || 100; // Utiliser le tickRate du serveur, défaut à 100ms
+
         // Créer le jeu
         this.game = new Game(gameData.gridSize || 60, gameData.gridSize || 60);
-        this.renderer = new Renderer(this.gameView.canvas, 10);
+
+        // Ajuster la taille du canvas en fonction de la grille du serveur
+        const cellSize = 10; // Taille d'une cellule en pixels
+        const canvasSize = gameData.gridSize * cellSize;
+        this.gameView.canvas.width = canvasSize;
+        this.gameView.canvas.height = canvasSize;
+
+        this.renderer = new Renderer(this.gameView.canvas, cellSize);
 
         // Trouver le joueur local
         const localPlayerData = gameData.players.find(p => p.pseudo === this.playerName);
-        
+
         if (localPlayerData) {
             // Ajouter le joueur local
             this.game.addLocalPlayer(
@@ -46,7 +60,8 @@ export default class GameController {
             // Créer le contrôleur pour gérer les inputs
             this.playerController = new PlayerController(
                 this.game.getLocalPlayer(),
-                this.ws
+                this.ws,
+                this.tickRate // Passer le tickRate pour limiter la fréquence des changements
             );
 
             // Ajouter les autres joueurs
@@ -63,10 +78,8 @@ export default class GameController {
             });
         }
 
-        // Démarrer après le countdown
-        setTimeout(() => {
-            this.start();
-        }, (gameData.countdown || 3) * 1000);
+        // Ne pas démarrer immédiatement - attendre que AppController démarre après le countdown
+        // Le démarrage sera déclenché par AppController via start()
     }
 
     /**
@@ -75,6 +88,7 @@ export default class GameController {
     start() {
         this.game.start();
         this.isRunning = true;
+        this.lastUpdateTime = Date.now(); // Initialiser le temps
         this.gameView.setPlayerName(this.playerName);
         this.gameLoop();
     }
@@ -85,7 +99,7 @@ export default class GameController {
     stop() {
         this.isRunning = false;
         this.game.stop();
-        
+
         if (this.playerController) {
             this.playerController.destroy();
         }
@@ -97,9 +111,17 @@ export default class GameController {
     gameLoop() {
         if (!this.isRunning) return;
 
-        this.game.update();
+        const currentTime = Date.now();
+
+        // Mettre à jour le jeu seulement si le tickRate est écoulé
+        if (currentTime - this.lastUpdateTime >= this.tickRate) {
+            this.game.update();
+            this.lastUpdateTime = currentTime;
+        }
+
+        // Toujours dessiner pour avoir unrendu fluide
         this.renderer.draw(this.game);
-        
+
         const localPlayer = this.game.getLocalPlayer();
         if (localPlayer) {
             this.gameView.updateScore(localPlayer.score);
@@ -128,12 +150,16 @@ export default class GameController {
                 const target = this.game.players.find(p => p.pseudo === pseudo);
 
                 if (target) {
+                    // IMPORTANT: Marquer le joueur comme mort IMMÉDIATEMENT
+                    // pour empêcher game.update() de le faire bouger au prochain tick
+                    target.alive = false;
+
                     if (pseudo === this.game.localPlayerPseudo) {
                         target.die();
                         console.log("Vous êtes mort!");
                     } else {
                         this.game.dieRemotePlayer(pseudo);
-                        console.log(`${target.pseudo} est mort`);
+                        console.log(target.pseudo + ' est mort');
                     }
 
                     // Afficher la raison
@@ -142,7 +168,7 @@ export default class GameController {
                         "SELF": "collision avec sa propre trace",
                         "DISCONNECT": "déconnexion"
                     };
-                    console.log(`→ ${reasons[msg.data.byWho] || `tué par ${msg.data.byWho}`}`);
+                    console.log('→ ' + reasons[msg.data.byWho] || 'tué par ' + msg.data.byWho);
                 }
                 break;
 
@@ -150,11 +176,11 @@ export default class GameController {
                 // Partie terminée
                 console.log("Partie terminée!", msg.data.ranking);
                 this.stop();
-                
+
                 // Afficher le classement
                 msg.data.ranking.forEach((player, index) => {
                     const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : "";
-                    console.log(`${medal} ${player.rank}. ${player.pseudo} - ${player.score} points`);
+                    console.log(medal + ' ' + player.rank + '. ' + player.pseudo + ' - ' + player.score + ' points');
                 });
                 break;
 

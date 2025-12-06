@@ -1,16 +1,14 @@
-// services/playerService.js
-// Service functions related to player management
-
-// Imports
 const bcrypt = require("bcrypt");
 const Player = require("../models/player.js");
 
-// Create a new player
+/*
+ * Création d'un nouveau joueur
+ */
 async function createPlayer(pseudo, password) {
-  // Normalize pseudo to lowercase for uniqueness check
+  // Normalisation du pseudo pour vérification de l'unicité
   const pseudoLower = pseudo.toLowerCase();
 
-  // Check if pseudo already exists
+  // Vérification si le pseudo existe déjà
   const existing = await Player.findOne({ pseudo_lower: pseudoLower });
   if (existing) {
     return {
@@ -21,10 +19,10 @@ async function createPlayer(pseudo, password) {
     };
   }
 
-  // Hash the password
+  // Hachage du mot de passe
   const hashed = await bcrypt.hash(password, 10);
 
-  // Create and save the new player
+  // Création et sauvegarde du nouveau joueur
   await Player.create({
     pseudo,
     pseudo_lower: pseudoLower,
@@ -40,15 +38,17 @@ async function createPlayer(pseudo, password) {
 }
 
 
-// Check player login
+/*
+ * Vérification de la connexion d'un joueur
+ */
 async function checkLogin(pseudo, password) {
-  // Normalize pseudo to lowercase for search
+  // Normalisation du pseudo pour la recherche
   const pseudoLower = pseudo.toLowerCase();
 
-  // Find player by pseudo
+  // Recherche du joueur par pseudo
   const player = await Player.findOne({ pseudo_lower: pseudoLower });
 
-  // If player not found
+  // Si le joueur n'est pas trouvé
   if (!player) {
     return {
       type: "LOGIN_ERROR",
@@ -58,10 +58,10 @@ async function checkLogin(pseudo, password) {
     };
   }
 
-  // Compare provided password with stored hash
+  // Comparaison du mot de passe fourni avec le hash stocké
   const match = await bcrypt.compare(password, player.password);
 
-  // If password does not match
+  // Si le mot de passe ne correspond pas
   if (!match) {
     return {
       type: "LOGIN_ERROR",
@@ -71,11 +71,11 @@ async function checkLogin(pseudo, password) {
     };
   }
 
-  // Update last login timestamp
+  // Mise à jour du timestamp de la dernière connexion
   player.last_login = new Date();
   await player.save();
 
-  // Successful login
+  // Connexion réussie
   return {
     type: "LOGIN_SUCCESS",
     data: {
@@ -85,10 +85,11 @@ async function checkLogin(pseudo, password) {
 }
 
 
-
-// Get full leaderboard (no limit)
+/*
+ * Récupération des données du classement
+ */
 async function getLeaderboard() {
-  // Fetch ALL players sorted by total score in descending order
+  // Récupération de tous les joueurs triés par score total en ordre décroissant
   let players = await Player.find(
     {},
     {
@@ -98,7 +99,7 @@ async function getLeaderboard() {
     }
   ).sort({ "stats.score_total": -1 });
 
-  // Calculate rank + winrate
+  // Calcul du classement + taux de victoires
   players = players.map((player, index) => {
     const played = player.stats.games_played;
     const won = player.stats.games_won;
@@ -113,7 +114,7 @@ async function getLeaderboard() {
     };
   });
 
-  // Return ALL players
+  // Retourne tous les joueurs
   return {
     type: "LEADERBOARD_SUCCESS",
     data: {
@@ -123,15 +124,17 @@ async function getLeaderboard() {
 }
 
 
-// Get leaderboard data FOR ONE player
+/*
+ * Récupération des données du classement pour un joueur
+ */
 async function getPlayerRank(pseudo) {
-  // Fetch ALL players sorted by total score
+  // Récupération de tous les joueurs triés par score total en ordre décroissant
   let players = await Player.find(
     {},
     { pseudo: 1, stats: 1, _id: 0 }
   ).sort({ "stats.score_total": -1 });
 
-  // Compute ranks + winrates
+  // Calcul du classement + taux de victoires
   players = players.map((player, index) => {
     const played = player.stats.games_played;
     const won = player.stats.games_won;
@@ -146,23 +149,23 @@ async function getPlayerRank(pseudo) {
     };
   });
 
-  // Find the requested player
+  // Recherche du joueur demandé
   const playerData = players.find(p => p.pseudo === pseudo);
 
   if (!playerData) {
     return {
-      type: "error",
-      action: "player_rank",
-      message: "Player not found"
+      type: "PLAYER_RANK_ERROR",
+      data: {
+        message: "Joueur introuvable."
+      }
     };
   }
 
-  // Return ONLY that player's ranking
+  // Retourne le classement du joueur demandé
   return {
-    type: "success",
-    action: "player_rank",
+    type: "PLAYER_RANK_SUCCESS",
     data: playerData
   };
 }
 
-module.exports = {createPlayer,checkLogin,getLeaderboard,getPlayerRank};
+module.exports = { createPlayer, checkLogin, getLeaderboard, getPlayerRank };

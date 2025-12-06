@@ -9,7 +9,7 @@ class Game {
     this.state = "WAITING";     // État de la partie : WAITING, PLAYING, FINISHED
     this.startTime = null;      // Temps de début de la partie
     this.endTime = null;        // Temps de fin de la partie
-    
+
     // Initialiser les joueurs
     this.players = players.map((player, index) => ({
       pseudo: player.pseudo,                    // Pseudo du joueur
@@ -25,28 +25,25 @@ class Game {
     }));
 
     // Grille de jeu : 0 = vide, 1-4 = trace du joueur (index+1)
-    // [
-    // [0, 0, 0, ..., 0],  // Ligne 0
-    // [0, 0, 0, ..., 0],  // Ligne 1
-    // ...
-    // [0, 0, 0, ..., 0]   // Ligne 49
-    // ]
+    // [[0, 0, ..., 0], ...]
     this.grid = Array(gridSize).fill(null).map(() => Array(gridSize).fill(0));
-    
+
     // Marquer les positions initiales des joueurs dans la grille
     this.players.forEach(player => {
       this.grid[player.position.y][player.position.x] = player.index + 1;
     });
 
-    // Intervalle de temps entre chaque tick (pour la boucle de jeu)
+    // Boucle de jeu
     this.tickInterval = null;
 
-    // Intervalle de temps entre chaque tick en millisecondes (100ms = 10 ticks/seconde)
-    this.tickRate = 100;
+    // Intervalle de temps pour chaque tick du jeu en ms
+    this.tickRate = 500;
   }
 
   /**
    * Retourne la couleur associée à un joueur
+   * @param {number} index - Index du joueur
+   * @return {string} Couleur du joueur
    */
   getPlayerColor(index) {
     const colors = ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"];
@@ -55,6 +52,8 @@ class Game {
 
   /**
    * Retourne la position de départ d'un joueur
+   * @param {number} index - Index du joueur
+   * @return {object} Position de départ du joueur
    */
   getStartPosition(index) {
     const margin = 5; // Marge par rapport aux bords
@@ -69,9 +68,12 @@ class Game {
 
   /**
    * Retourne la direction de départ d'un joueur
+   * @param {number} index - Index du joueur
+   * @return {string} Direction de départ du joueur
    */
   getStartDirection(index) {
-    const directions = ["RIGHT", "LEFT", "DOWN", "UP"];
+    const directions = ["RIGHT", "DOWN", "UP", "LEFT"]; // Directions possibles
+
     return directions[index] || "RIGHT";
   }
 
@@ -84,9 +86,9 @@ class Game {
 
     // Définir le temps de début de la partie
     this.startTime = Date.now();
-    
-    console.log(`[Game ${this.gameId}] Partie démarrée avec ${this.players.length} joueurs`);
-    
+
+    console.log('[Game ' + this.gameId + '] Partie démarrée avec ' + this.players.length + ' joueurs');
+
     // Démarrer la boucle de jeu
     this.tickInterval = setInterval(() => {
       this.gameTick();
@@ -145,7 +147,9 @@ class Game {
   }
 
   /**
-   * Vérifie les collisions pour tous les joueurs
+   * Vérifie les collisions pour tous les joueurs vivants
+   * Si une collision est détectée, le joueur est éliminé
+   * Sinon, la position du joueur est marquée dans la grille
    */
   checkCollisions() {
     this.players.forEach(player => {
@@ -153,13 +157,13 @@ class Game {
 
       const { x, y } = player.position;
 
-      // Collision avec les murs
+      // Si collision avec les murs, éliminer le joueur
       if (x < 0 || x >= this.gridSize || y < 0 || y >= this.gridSize) {
         this.eliminatePlayer(player, "wall");
         return;
       }
 
-      // Collision avec une trace (la sienne ou celle d'un autre)
+      // Si collision avec une trace (la sienne ou celle d'un autre), éliminer le joueur
       if (this.grid[y][x] !== 0) {
         const hitPlayerIndex = this.grid[y][x] - 1;
         this.eliminatePlayer(player, "trace", hitPlayerIndex);
@@ -172,7 +176,10 @@ class Game {
   }
 
   /**
-   * Élimine un joueur
+   * Élimine un joueur et notifie les autres joueurs
+   * @param {Player} player - Joueur à éliminer
+   * @param {string} reason - Motif de l'élimination
+   * @param {number} killerIndex - Index du joueur qui a tué le joueur éliminé
    */
   eliminatePlayer(player, reason, killerIndex = null) {
     // Marquer le joueur comme éliminé
@@ -180,8 +187,8 @@ class Game {
 
     // Définir le temps de mort du joueur
     player.deathTime = Date.now();
-    
-    console.log(`[Game ${this.gameId}] ${player.pseudo} éliminé (${reason})`);
+
+    console.log('[Game ' + this.gameId + '] ' + player.pseudo + ' éliminé (' + reason + ')');
 
     // Si un autre joueur l'a tué, lui donner un kill
     let killerPseudo = null;
@@ -196,13 +203,19 @@ class Game {
 
   /**
    * Met à jour les scores des joueurs vivants
+   * Score = temps de survie en secondes + kills * 100
    */
   updateScores() {
+    // Récupérer le temps actuel
     const currentTime = Date.now();
+
+    // Pour tous les joueurs vivants
     this.players.forEach(player => {
       if (player.alive) {
-        // Score = temps de survie en secondes + kills * 100
+        // Calculer le temps de survie en secondes
         const survivalTime = Math.floor((currentTime - this.startTime) / 1000);
+
+        // Calculer le score
         player.score = survivalTime + (player.kills * 100);
       }
     });
@@ -210,10 +223,15 @@ class Game {
 
   /**
    * Change la direction d'un joueur
+   * @param {string} pseudo - Pseudo du joueur
+   * @param {string} newDirection - Nouvelle direction
+   * @return {boolean} true si la direction a été changée, false sinon
    */
   changePlayerDirection(pseudo, newDirection) {
+    // Trouver le joueur
     const player = this.players.find(p => p.pseudo === pseudo);
-    
+
+    // Si le joueur n'existe pas ou n'est pas vivant, on ne fait rien
     if (!player || !player.alive) {
       return false;
     }
@@ -231,19 +249,24 @@ class Game {
       return false;
     }
 
+    // Mettre à jour la direction
     player.direction = newDirection;
-    
+
     // Diffuser le changement de direction à tous les joueurs
     this.broadcastTurn(player.pseudo, newDirection);
-    
+
     return true;
   }
 
   /**
    * Vérifie si la partie est terminée
+   * @return {boolean} true si la partie est terminée, false sinon
    */
   isGameOver() {
+    // Récupérer les joueurs vivants
     const alivePlayers = this.players.filter(p => p.alive);
+
+    // Si moins de 2 joueurs vivants, la partie est terminée
     return alivePlayers.length <= 1;
   }
 
@@ -254,7 +277,7 @@ class Game {
     // Mettre à jour l'état de la partie
     this.state = "FINISHED";
     this.endTime = Date.now();
-    
+
     // Arrêter la boucle de jeu
     if (this.tickInterval) {
       clearInterval(this.tickInterval);
@@ -269,7 +292,7 @@ class Game {
       ranking[0].winner = true;
     }
 
-    console.log(`[Game ${this.gameId}] Partie terminée. Gagnant: ${ranking[0].pseudo}`);
+    console.log('[Game ' + this.gameId + '] Partie terminée. Gagnant: ' + ranking[0].pseudo);
 
     // Envoyer les résultats de la partie aux joueurs
     this.broadcastGameEnd(ranking);
@@ -291,7 +314,7 @@ class Game {
       try {
         player.connection.sendUTF(JSON.stringify(turnMessage));
       } catch (error) {
-        console.error(`[Game ${this.gameId}] Erreur envoi turn à ${player.pseudo}:`, error);
+        console.error('[Game ' + this.gameId + '] Erreur envoi turn à ' + player.pseudo + ':', error);
       }
     });
   }
@@ -301,11 +324,11 @@ class Game {
    */
   broadcastCollision(playerPseudo, reason, killerPseudo = null) {
     let byWho;
-    
+
     if (reason === "WALL") {
       byWho = "WALL";
     } else if (reason === "DISCONNECT") {
-      byWho = "DISCONNECT";
+      byWho = "DISCONNECT"; // Connexion perdue avec la web socket
     } else if (reason === "TRACE") {
       if (killerPseudo !== null && killerPseudo !== playerPseudo) {
         byWho = killerPseudo; // Collision avec un autre joueur
@@ -328,7 +351,7 @@ class Game {
       try {
         player.connection.sendUTF(JSON.stringify(collisionMessage));
       } catch (error) {
-        console.error(`[Game ${this.gameId}] Erreur envoi collision à ${player.pseudo}:`, error);
+        console.error('[Game ' + this.gameId + '] Erreur envoi collision à ' + player.pseudo + ':', error);
       }
     });
   }
@@ -342,7 +365,7 @@ class Game {
       data: {
         duration: Math.floor((this.endTime - this.startTime) / 1000),   // Durée de la partie en secondes
         ranking: ranking.map((p, index) => ({   // Liste des joueurs dans la partie et pour chaque joueur :
-          rank: index + 1,                          // Rang du joueur
+          rank: index + 1,                          // Classement du joueur
           pseudo: p.pseudo,                         // Pseudo du joueur
           score: p.score,                           // Score du joueur
           kills: p.kills,                           // Nombre de kills du joueur
@@ -355,7 +378,7 @@ class Game {
       try {
         player.connection.sendUTF(JSON.stringify(endMessage));
       } catch (error) {
-        console.error(`[Game ${this.gameId}] Erreur envoi fin à ${player.pseudo}:`, error);
+        console.error('[Game ' + this.gameId + '] Erreur envoi fin à ' + player.pseudo + ':', error);
       }
     });
   }
@@ -366,10 +389,10 @@ class Game {
   handlePlayerDisconnect(pseudo) {
     // Trouver le joueur par son pseudo
     const player = this.players.find(p => p.pseudo === pseudo);
-    
+
     // Si le joueur est trouvé et est vivant, l'éliminer
     if (player && player.alive) {
-      console.log(`[Game ${this.gameId}] ${pseudo} déconnecté pendant la partie`);
+      console.log('[Game ' + this.gameId + '] ' + pseudo + ' déconnecté pendant la partie');
       this.eliminatePlayer(player, "disconnect");
     }
   }

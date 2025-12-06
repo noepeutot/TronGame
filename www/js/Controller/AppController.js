@@ -2,7 +2,14 @@ import HomeView from '../View/HomeView.js';
 import LobbyView from '../View/LobbyView.js';
 import GameView from '../View/GameView.js';
 import LeaderboardView from '../View/LeaderboardView.js';
+import LoginView from '../View/LoginView.js';
+import RegisterView from '../View/RegisterView.js';
+import StartView from '../View/StartView.js';
+
 import GameController from './GameController.js';
+import LoginController from './LoginController.js';
+import RegisterController from './RegisterController.js';
+import StartController from './StartController.js';
 
 /**
  * Contrôleur principal de l'application.
@@ -14,6 +21,14 @@ export default class AppController {
         this.lobbyView = new LobbyView();
         this.gameView = new GameView();
         this.leaderboardView = new LeaderboardView();
+        this.loginView = new LoginView();
+        this.registerView = new RegisterView();
+        this.startView = new StartView();
+
+        // Controllers pour les vues de connexion
+        this.loginController = new LoginController(this);
+        this.registerController = new RegisterController(this);
+        this.startController = new StartController(this);
 
         // Contrôleur de jeu
         this.gameController = null;
@@ -22,7 +37,7 @@ export default class AppController {
         this.ws = null;
 
         // État
-        this.playerName = localStorage.getItem('playerName') || 'player1'; // TODO : A modifier pour l'authentification
+        this.playerName = null;
         this.lobbyState = {
             maxPlayers: 1,
             players: [],
@@ -44,17 +59,18 @@ export default class AppController {
     }
 
     init() {
-        // Afficher l'accueil
-        this.showHome();
+        console.log("Initialisation de l'application...");
 
-        // Configurer les événements
-        this.homeView.setPlayerName(this.playerName);
+        // Configurer les gestionnaires d'événements pour les vues principales
         this.homeView.onPlayClick(() => this.handlePlayClick());
         this.homeView.onLeaderboardClick(() => this.handleLeaderboardClick());
         this.leaderboardView.onBackClick(() => this.showHome());
 
-        // Initialiser WebSocket
+        // Initialiser la WebSocket dès le départ
         this.setupWebSocket();
+
+        // Toujours afficher le login au démarrage (sessionStorage effacé ci-dessus)
+        this.showLogin();
     }
 
     /**
@@ -65,14 +81,6 @@ export default class AppController {
 
         this.ws.onopen = () => {
             console.log("Connecté au serveur WebSocket !");
-
-            // TODO : Authentification à faire
-            // Pour l'instant, on se connecte directement sous le joueur player1
-            this.ws.send(JSON.stringify({
-                type: "LOGIN",
-                pseudo: this.playerName,
-                password: "1234"
-            }));
         };
 
         this.ws.onmessage = (e) => {
@@ -87,6 +95,7 @@ export default class AppController {
 
         this.ws.onclose = () => {
             console.log("WebSocket fermé");
+            sessionStorage.removeItem('playerName');
         };
 
         this.ws.onerror = (err) => {
@@ -100,12 +109,19 @@ export default class AppController {
      */
     handleServerMessage(msg) {
         switch (msg.type) {
-            // TODO : Gérer l'authentification
             case 'LOGIN_SUCCESS':
                 console.log("Authentification réussie !");
+                // Le LoginController gère déjà cette réponse via son callback
+                if (this.loginCallback) {
+                    this.loginCallback(msg);
+                }
                 break;
             case 'LOGIN_ERROR':
                 console.warn("Erreur d'authentification :", msg.data.message);
+                // Le LoginController gère déjà cette réponse via son callback
+                if (this.loginCallback) {
+                    this.loginCallback(msg);
+                }
                 break;
             // Fin TODO.    
             case 'JOIN_QUEUE_SUCCESS':
@@ -144,12 +160,43 @@ export default class AppController {
         this.lobbyView.hide();
         this.gameView.hide();
         this.leaderboardView.hide();
+        this.loginView.hide();
+        this.registerView.hide();
+        this.startView.hide();
+    }
+
+    /**
+     * Affiche la vue de login.
+     */
+    showLogin() {
+        this.hideAllViews();
+        this.loginController.show();
+    }
+
+    /**
+     * Affiche la vue d'inscription.
+     */
+    showRegister() {
+        this.hideAllViews();
+        this.registerController.show();
+    }
+
+    /**
+     * Affiche la vue du menu start.
+     */
+    showStart() {
+        this.hideAllViews();
+        this.startController.show();
     }
 
     /**
      * Affiche la vue d'accueil.
      */
     showHome() {
+        // Mettre à jour le pseudo si disponible
+        if (this.playerName) {
+            this.homeView.setPlayerName(this.playerName);
+        }
         this.hideAllViews();
         this.homeView.show();
     }
@@ -162,10 +209,10 @@ export default class AppController {
         this.lobbyView.show();
         this.lobbyView.updatePlayerCount(this.lobbyState.players.length, this.lobbyState.maxPlayers);
         this.lobbyView.updatePlayersList(this.lobbyState.players);
-        
+
         const remaining = this.lobbyState.maxPlayers - this.lobbyState.players.length;
         if (remaining > 0) {
-            this.lobbyView.updateStatus(`En attente de ${remaining} joueur${remaining > 1 ? 's' : ''}...`);
+            this.lobbyView.updateStatus('En attente de ' + remaining + ' joueur' + (remaining > 1 ? 's' : '') + '...');
         }
     }
 
@@ -215,22 +262,17 @@ export default class AppController {
      * @param {*} data Données de mise à jour du salon d'attente
      */
     updateLobby(data) {
-        // Mettre à jour le compteur
-        this.lobbyView.updatePlayerCount(data.position, data.playersNeeded);
-        
-        // Créer une liste de joueurs en attente
-        const players = [];
-        for (let i = 1; i <= data.position; i++) {
-            players.push({
-                pseudo: i === data.position ? this.playerName : `Joueur ${i}`
-            });
-        }
-        this.lobbyView.updatePlayersList(players);
-        
+        // Utiliser la liste des joueurs envoyée par le serveur
+        const playersList = data.players || [];
+
+        // Mettre à jour le compteur avec le nombre TOTAL de joueurs (pas la position du joueur)
+        this.lobbyView.updatePlayerCount(playersList.length, data.playersNeeded);
+        this.lobbyView.updatePlayersList(playersList);
+
         // Afficher le statut
-        const remaining = data.playersNeeded - data.position;
+        const remaining = data.playersNeeded - playersList.length;
         if (remaining > 0) {
-            this.lobbyView.updateStatus(`En attente de ${remaining} joueur${remaining > 1 ? 's' : ''}...`);
+            this.lobbyView.updateStatus('En attente de ' + remaining + ' joueur' + (remaining > 1 ? 's' : '') + '...');
         } else {
             this.lobbyView.updateStatus('La partie va bientôt commencer !');
         }
@@ -241,26 +283,18 @@ export default class AppController {
      * @param {*} data Données de la partie
      */
     showGameCountdown(data) {
-        console.log("🎮 Partie trouvée ! Compte à rebours...");
-        
-        // Afficher tous les joueurs dans le lobby
-        if (data.players) {
-            this.lobbyView.updatePlayersList(data.players);
-            this.lobbyView.updatePlayerCount(data.players.length, data.players.length);
-        }
-        
-        // Lancer le compte à rebours
-        let countdown = data.countdown || 3;
-        
-        const countdownInterval = setInterval(() => {
-            if (countdown > 0) {
-                this.lobbyView.updateStatus(`🚀 La partie démarre dans ${countdown}...`);
-                countdown--;
-            } else {
-                clearInterval(countdownInterval);
-                this.startGame(data);
-            }
-        }, 1000);
+        // Changer vers la vue du jeu immédiatement
+        this.showGame();
+
+        // Créer et initialiser le contrôleur de jeu
+        this.gameController = new GameController(this.gameView, this.ws);
+        this.gameController.startFromServer(data);
+
+        // Le jeu démarrera après le countdown du serveur (via GAME_START ou automatiquement)
+        // Attendre le délai du countdown avant de start
+        setTimeout(() => {
+            this.gameController.start();
+        }, (data.countdown || 3) * 1000);
     }
 
     /**
@@ -269,10 +303,14 @@ export default class AppController {
      */
     startGame(data) {
         this.showGame();
-        
-        // Créer et démarrer le contrôleur de jeu
+
+        // Créer et initialiser le contrôleur de jeu
         this.gameController = new GameController(this.gameView, this.ws);
         this.gameController.startFromServer(data);
+
+        // Démarrer le jeu après l'initialisation
+        // (le compte à rebours est déjà géré par showGameCountdown)
+        this.gameController.start();
     }
 
     /**
@@ -293,7 +331,7 @@ export default class AppController {
     displayPaginatedLeaderboard() {
         const start = (this.currentPage - 1) * this.rowsPerPage;
         const pageData = this.leaderboard.slice(start, start + this.rowsPerPage);
-        
+
         this.leaderboardView.displayLeaderboard(pageData);
 
         const totalPages = Math.ceil(this.leaderboard.length / this.rowsPerPage);

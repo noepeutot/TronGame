@@ -27,14 +27,14 @@ const connections = new Map(); // connection -> pseudo
 
 server.listen(9898, () => console.log('Server is listening on port 9898 (localhost:9898)'));
 const wsServer = new WebSocketServer({
-  httpServer: server,
+    httpServer: server,
 });
-wsServer.on('request', function(request) {
+wsServer.on('request', function (request) {
     const connection = request.accept(null, request.origin);
-    
-    connection.on('message', async function(message) {        
+
+    connection.on('message', async function (message) {
         console.log('Received Message:', message.utf8Data);
-        
+
         try {
             const data = JSON.parse(message.utf8Data);
 
@@ -47,13 +47,27 @@ wsServer.on('request', function(request) {
 
                 case "LOGIN": // Identification d'un joueur
                     const loginResult = await checkLogin(data.pseudo, data.password);
-                    connection.sendUTF(JSON.stringify(loginResult));
-                    
-                    // Si connexion réussie, associer la connexion au pseudo
+
+                    // Vérifier si le pseudo est déjà connecté
                     if (loginResult.type === "LOGIN_SUCCESS") {
+                        const alreadyConnected = Array.from(connections.values()).includes(data.pseudo);
+
+                        if (alreadyConnected) {
+                            connection.sendUTF(JSON.stringify({
+                                type: "LOGIN_ERROR",
+                                data: {
+                                    message: "Ce compte est déjà connecté."
+                                }
+                            }));
+                            break;
+                        }
+
+                        // Si connexion réussie et pas déjà connecté, associer la connexion au pseudo
                         connections.set(connection, data.pseudo);
-                        console.log(`[Server] ${data.pseudo} connecté`);
+                        console.log('[Server] ' + data.pseudo + ' connecté');
                     }
+
+                    connection.sendUTF(JSON.stringify(loginResult));
                     break;
 
                 case "LEADERBOARD": // Récupération des données du classement
@@ -74,7 +88,7 @@ wsServer.on('request', function(request) {
 
                 case "JOIN_QUEUE": // Rejoindre la file d'attente
                     const pseudo = connections.get(connection);
-                    
+
                     if (!pseudo) {
                         connection.sendUTF(JSON.stringify({
                             type: "JOIN_QUEUE_ERROR",
@@ -100,17 +114,17 @@ wsServer.on('request', function(request) {
                     const queueResult = queueManager.addPlayer(pseudo, connection);
                     connection.sendUTF(JSON.stringify(queueResult));
 
-                    // Notifier tous les joueurs en attente
-                    queueManager.notifyWaitingPlayers();
+                    // Notifier tous les joueurs en attente (SAUF celui qui vient de rejoindre)
+                    queueManager.notifyWaitingPlayers(pseudo);
 
                     // Vérifier si on peut créer une partie
                     const gamePlayers = queueManager.checkAndCreateGame();
                     if (gamePlayers) {
                         console.log('[Server] Création d\'une partie avec:', gamePlayers.map(p => p.pseudo).join(', '));
-                        
+
                         // Créer la partie avec le GameManager
                         const gameId = gameManager.createGame(gamePlayers);
-                        
+
                         // Planifier la sauvegarde de la partie après sa fin
                         scheduleGameSave(gameId);
                     }
@@ -118,7 +132,7 @@ wsServer.on('request', function(request) {
 
                 case "CHANGE_DIRECTION": // Changer la direction d'un joueur
                     const playerPseudo = connections.get(connection);
-                    
+
                     if (!playerPseudo) {
                         connection.sendUTF(JSON.stringify({
                             type: "CHANGE_DIRECTION_ERROR",
@@ -153,7 +167,7 @@ wsServer.on('request', function(request) {
 
                     // Changer la direction via le GameManager
                     const success = gameManager.changePlayerDirection(playerPseudo, data.direction);
-                    
+
                     if (!success) {
                         connection.sendUTF(JSON.stringify({
                             type: "CHANGE_DIRECTION_ERROR",
@@ -169,7 +183,7 @@ wsServer.on('request', function(request) {
                         await addGame(data.players)
                     ));
                     break;
-                
+
                 case "STATS": // Récupérer les statistiques du serveur
                     const stats = {
                         queue: queueManager.getWaitingCount(),
@@ -191,22 +205,22 @@ wsServer.on('request', function(request) {
             }));
         }
     });
-    
-    connection.on('close', function(reasonCode, description) {
+
+    connection.on('close', function (reasonCode, description) {
         const pseudo = connections.get(connection);
-        
+
         if (pseudo) {
-            console.log(`[Server] ${pseudo} déconnecté`);
-            
+            console.log('[Server] ' + pseudo + ' déconnecté');
+
             // Retirer le joueur de la file d'attente s'il y était
             queueManager.removePlayer(pseudo);
-            
+
             // Notifier le GameManager de la déconnexion
             gameManager.handlePlayerDisconnect(pseudo);
-            
+
             // Notifier les autres joueurs en attente
             queueManager.notifyWaitingPlayers();
-            
+
             // Supprimer la connexion de la map
             connections.delete(connection);
         } else {
@@ -223,18 +237,18 @@ function scheduleGameSave(gameId) {
     // Vérifier régulièrement si la partie est terminée
     const checkInterval = setInterval(async () => {
         const gameData = gameManager.getGameDataForDB(gameId);
-        
+
         if (gameData) {
             // La partie est terminée, la sauvegarder
             clearInterval(checkInterval);
-            
+
             try {
                 await addGame(gameData.players);
-                console.log(`[Server] Partie ${gameId} sauvegardée en BD`);
+                console.log('[Server] Partie ' + gameId + ' sauvegardée en BD');
             } catch (error) {
-                console.error(`[Server] Erreur sauvegarde partie ${gameId}:`, error);
+                console.error('[Server] Erreur sauvegarde partie ' + gameId + ':', error);
             }
-            
+
             // Nettoyer la partie après un délai
             setTimeout(() => {
                 gameManager.cleanupGame(gameId);

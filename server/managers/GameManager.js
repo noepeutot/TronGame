@@ -8,13 +8,13 @@ class GameManager {
   constructor() {
     // Map des parties en cours : gameId -> Game
     this.games = new Map();
-    
-    // Map pour associer les joueurs à leur partie : pseudo -> gameId
+
+    // Map des joueurs dans une partie : pseudo -> gameId
     this.playerToGame = new Map();
-    
+
     // Compteur pour les IDs de partie
     this.nextGameId = 1;
-    
+
     // Configuration
     this.GRID_SIZE = 50; // Taille de la grille par défaut
     this.COUNTDOWN_DURATION = 3; // Secondes avant le démarrage
@@ -27,22 +27,22 @@ class GameManager {
    */
   createGame(players) {
     // Générer un ID de partie unique
-    const gameId = `game_${this.nextGameId++}`;
-    
+    const gameId = 'game_' + this.nextGameId++;
+
     // Créer la partie avec les joueurs fournis
     const game = new Game(gameId, players, this.GRID_SIZE);
     this.games.set(gameId, game);
-    
+
     // Associer chaque joueur à cette partie
     players.forEach(player => {
       this.playerToGame.set(player.pseudo, gameId);
     });
 
-    console.log(`[GameManager] Partie ${gameId} créée avec ${players.length} joueurs`);
-    
+    console.log('[GameManager] Partie ' + gameId + ' créée avec ' + players.length + ' joueurs');
+
     // Notifier les joueurs que la partie commence
     this.notifyGameStarting(game);
-    
+
     // Démarrer la partie après le décompte
     setTimeout(() => {
       if (this.games.has(gameId)) {
@@ -55,19 +55,22 @@ class GameManager {
 
   /**
    * Notifie les joueurs que la partie commence
+   * @param {Game} game - Partie à notifier
    */
   notifyGameStarting(game) {
     const startingMessage = {
       type: "GAME_STARTING",
       data: {
-        gridSize: game.gridSize,
-        countdown: this.COUNTDOWN_DURATION,
-        players: game.players.map(p => ({
-          pseudo: p.pseudo,
-          color: p.color,
-          position: p.position,
-          direction: p.direction
-        }))}
+        gridSize: game.gridSize,              // Taille de la grille
+        countdown: this.COUNTDOWN_DURATION,   // Temps avant le démarrage
+        tickRate: game.tickRate,              // Fréquence des mises à jour
+        players: game.players.map(p => ({     // Pour chaque joueur : 
+          pseudo: p.pseudo,                     // Pseudo du joueur
+          color: p.color,                       // Couleur du joueur
+          position: p.position,                 // Position initiale du joueur
+          direction: p.direction                // Direction initiale du joueur
+        }))
+      }
     };
 
     // Envoyer la notification à tous les joueurs de la partie
@@ -75,7 +78,7 @@ class GameManager {
       try {
         player.connection.sendUTF(JSON.stringify(startingMessage));
       } catch (error) {
-        console.error(`[GameManager] Erreur notification démarrage à ${player.pseudo}:`, error);
+        console.error('[GameManager] Erreur notification démarrage à ' + player.pseudo + ':', error);
       }
     });
   }
@@ -88,15 +91,15 @@ class GameManager {
    */
   changePlayerDirection(pseudo, direction) {
     const gameId = this.playerToGame.get(pseudo);
-    
+
     if (!gameId) {
-      console.log(`[GameManager] ${pseudo} n'est pas dans une partie`);
+      console.log('[GameManager] ' + pseudo + ' n\'est pas dans une partie');
       return false;
     }
 
     const game = this.games.get(gameId);
     if (!game) {
-      console.log(`[GameManager] Partie ${gameId} introuvable`);
+      console.log('[GameManager] Partie ' + gameId + ' introuvable');
       return false;
     }
 
@@ -110,7 +113,7 @@ class GameManager {
   handlePlayerDisconnect(pseudo) {
     // Trouver l'ID de la partie du joueur
     const gameId = this.playerToGame.get(pseudo);
-    
+
     if (gameId) {
       // Trouver la partie
       const game = this.games.get(gameId);
@@ -118,7 +121,7 @@ class GameManager {
         // Gérer la déconnexion du joueur dans la partie
         game.handlePlayerDisconnect(pseudo);
       }
-      
+
       // Retirer l'association
       this.playerToGame.delete(pseudo);
     }
@@ -130,7 +133,7 @@ class GameManager {
    */
   cleanupGame(gameId) {
     const game = this.games.get(gameId);
-    
+
     if (game) {
       // Retirer tous les joueurs de la map playerToGame
       game.players.forEach(player => {
@@ -139,8 +142,8 @@ class GameManager {
 
       // Supprimer la partie
       this.games.delete(gameId);
-      
-      console.log(`[GameManager] Partie ${gameId} nettoyée`);
+
+      console.log('[GameManager] Partie ' + gameId + ' nettoyée');
     }
   }
 
@@ -151,7 +154,7 @@ class GameManager {
    */
   getGameDataForDB(gameId) {
     const game = this.games.get(gameId);
-    
+
     if (!game || game.state !== "FINISHED") {
       return null;
     }
@@ -173,7 +176,7 @@ class GameManager {
   /**
    * Vérifie si un joueur est dans une partie
    * @param {string} pseudo - Pseudo du joueur
-   * @returns {boolean}
+   * @returns {boolean} true si le joueur est dans une partie, false sinon
    */
   isPlayerInGame(pseudo) {
     return this.playerToGame.has(pseudo);
@@ -181,7 +184,7 @@ class GameManager {
 
   /**
    * Récupère le nombre de parties actives
-   * @returns {number}
+   * @returns {number} Nombre de parties actives
    */
   getActiveGamesCount() {
     return this.games.size;
@@ -189,7 +192,7 @@ class GameManager {
 
   /**
    * Récupère des statistiques sur les parties sur le serveur
-   * @returns {object}
+   * @returns {object} Statistiques sur les parties
    */
   getStats() {
     const playingGames = Array.from(this.games.values()).filter(g => g.state === "PLAYING").length;

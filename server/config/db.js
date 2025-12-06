@@ -1,8 +1,3 @@
-// config/db.js
-// MongoDB connection setup
-
-// config/db.js
-
 const mongoose = require("mongoose");
 
 async function connectDB() {

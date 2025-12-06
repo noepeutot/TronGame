@@ -1,27 +1,54 @@
-import ViewLoader from "../ViewLoader.js";
-import LoginController from "./LoginController.js";
+import RegisterView from "../View/RegisterView.js";
 
 export default class RegisterController {
-  async show() {
-    await ViewLoader.load("js/View/register.html");
+  constructor(appController) {
+    this.appController = appController;
+    this.view = new RegisterView();
+    this.setupEventHandlers();
+  }
 
-    const pseudo = document.getElementById("regPseudoInput");
-    const pass = document.getElementById("regPasswordInput");
-    const confirm = document.getElementById("regConfirmInput");
-    const message = document.getElementById("registerMessage");
+  setupEventHandlers() {
+    this.view.onConfirmRegisterClick(() => this.handleRegister());
+    this.view.onBackToLoginClick(() => this.handleBackToLogin());
+    this.view.onEnterKey(() => this.handleRegister());
+  }
 
-    document.getElementById("confirmRegisterBtn").onclick = () => {
-      if (pass.value !== confirm.value) {
-        message.textContent = "Les mots de passe ne correspondent pas.";
-        return;
-      }
-      // TODO 注册逻辑
-      console.log("Register OK");
-      new LoginController().show();
-    };
+  show() {
+    this.view.clearMessage();
+    this.view.show();
+  }
 
-    document.getElementById("backToLoginBtn").onclick = () => {
-      new LoginController().show();
-    };
+  hide() {
+    this.view.hide();
+  }
+
+  handleRegister() {
+    const pseudo = this.view.getPseudo();
+    const password = this.view.getPassword();
+    const confirmPassword = this.view.getConfirmPassword();
+
+    // Validation
+    if (!pseudo || !password || !confirmPassword) {
+      this.view.showMessage("Tous les champs sont requis.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      this.view.showMessage("Les mots de passe ne correspondent pas.");
+      return;
+    }
+
+    // TODO: Ajouter la logique d'inscription avec le serveur
+    console.log("Register OK:", pseudo);
+
+    // Retour à la page de connexion après inscription
+    this.view.clearInputs();
+    this.hide();
+    this.appController.showLogin();
+  }
+
+  handleBackToLogin() {
+    this.hide();
+    this.appController.showLogin();
   }
 }

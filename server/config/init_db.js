@@ -1,16 +1,16 @@
-// init_db.js: Language: nodejs
-// Location: config/init_db.js
-// Database initialization script for the Tron Game database
+/**
+ * Fichier d'initialisation de la base de données pour avoir des données de test
+ */
 
 const connectDB = require("./db.js");
 const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
 
-// Import models
+// Import des modèles
 const Player = require("../models/player.js");
 const Game = require("../models/game.js");
 
-// Example data for database seeding
+// Données de test pour les joueurs
 const examplePlayers = [
   { pseudo: "player1", password: "1234" },
   { pseudo: "player2", password: "1234" },
@@ -22,7 +22,7 @@ const examplePlayers = [
   { pseudo: "player8", password: "1234" },
 ];
 
-// Sample game data (pseudos + stats)
+// Données de test pour les parties
 const exampleGames = [
   [
     { pseudo: "player1", score: 320, winner: true },
@@ -38,7 +38,7 @@ const exampleGames = [
   ],
 ];
 
-// Function that creates games using ObjectId instead of pseudonyms
+// Fonction qui crée les parties en utilisant les ObjectId au lieu des pseudonyms
 async function createGamesFromPseudos(gamesData) {
   for (const gameData of gamesData) {
     const playersDocs = [];
@@ -51,14 +51,14 @@ async function createGamesFromPseudos(gamesData) {
         continue;
       }
 
-      // For the game record
+      // Ajout des joueurs pour la partie
       playersDocs.push({
-        player: player._id, 
+        player: player._id,
         score: p.score,
         winner: p.winner,
       });
 
-      // Update stats
+      // Mise à jour des stats du joueur
       player.stats.games_played += 1;
       player.stats.score_total += p.score;
       if (p.winner) player.stats.games_won += 1;
@@ -66,7 +66,7 @@ async function createGamesFromPseudos(gamesData) {
       await player.save();
     }
 
-    // Create the game record
+    // Création de la partie
     await Game.create({
       nb_players: playersDocs.length,
       players: playersDocs,
@@ -74,18 +74,18 @@ async function createGamesFromPseudos(gamesData) {
   }
 }
 
-// Database initialization
+// Initialisation de la base de données
 (async function initDatabase() {
   try {
     await connectDB();
     console.log("Connected to MongoDB");
 
-    // Clear existing data
+    // Suppression des données existantes
     await Player.deleteMany({});
     await Game.deleteMany({});
     // console.log("Existing data cleared");
 
-    // Create players
+    // Création des joueurs
     // console.log("Creating players...");
     const hashedPassword = await bcrypt.hash("1234", 10);
     for (const player of examplePlayers) {
@@ -97,7 +97,7 @@ async function createGamesFromPseudos(gamesData) {
     }
     // console.log("Players created");
 
-    // Create games using ObjectId references
+    // Création des parties
     // console.log("Creating games...");
     await createGamesFromPseudos(exampleGames);
     // console.log("Games created");

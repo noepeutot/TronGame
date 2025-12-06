@@ -9,8 +9,79 @@
 
 <body>
 
+    <!-- LOGIN -->
+    <div id="view-login" class="view active">
+        <div class="lobby-outer-border">
+            <h1 class="title">TRON GAME</h1>
+            <h2 class="title">Connexion</h2>
+
+            <div class="form-container">
+                <label for="pseudoInput">Pseudo :</label>
+                <input id="pseudoInput" type="text" class="input-field">
+
+                <br><br>
+
+                <label for="passwordInput">Mot de passe :</label>
+                <input id="passwordInput" type="password" class="input-field">
+
+                <br><br>
+
+                <div class="button-group">
+                    <button id="loginBtn" class="btn play-btn">Connexion</button>
+                    <button id="registerBtn" class="btn leaderboard-btn">S'inscrire</button>
+                </div>
+
+                <p id="loginMessage" class="message"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="view-register" class="view hidden">
+        <div class="lobby-outer-border">
+            <h1 class="title">TRON GAME</h1>
+            <h2 class="title">Inscription</h2>
+
+            <div class="form-container">
+                <label for="regPseudoInput">Pseudo :</label>
+                <input id="regPseudoInput" type="text" class="input-field">
+
+                <br><br>
+
+                <label for="regPasswordInput">Mot de passe :</label>
+                <input id="regPasswordInput" type="password" class="input-field">
+
+                <br><br>
+
+                <label for="regConfirmInput">Confirmer le mot de passe :</label>
+                <input id="regConfirmInput" type="password" class="input-field">
+
+                <br><br>
+
+                <div class="button-group">
+                    <button id="confirmRegisterBtn" class="btn play-btn">S'inscrire</button>
+                    <button id="backToLoginBtn" class="btn leaderboard-btn">Retour</button>
+                </div>
+
+                <p id="registerMessage" class="message"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- START MENU -->
+    <div id="view-start" class="view hidden">
+        <div class="lobby-outer-border">
+            <h1 class="title">TRON GAME</h1>
+            <h2 class="title">Choisir un mode de jeu</h2>
+
+            <div class="menu">
+                <button id="startSingleBtn" class="btn play-btn">Solo</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ACCUEIL -->
-    <div id="view-accueil" class="view active">
+    <div id="view-accueil" class="view hidden">
         <div class="lobby-outer-border">
             <h1 class="title">TRON GAME</h1>
 
@@ -46,7 +117,7 @@
         </div>
     </div>
 
-    <!-- JEU : Attention inchangé -->
+    <!-- JEU -->
     <div id="view-game" class="view hidden">
         <h1 class="title">TRON GAME</h1>
 

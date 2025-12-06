@@ -1,13 +1,30 @@
-import ViewLoader from "../ViewLoader.js";
+import StartView from "../View/StartView.js";
 import GameController from "./GameController.js";
 
 export default class StartController {
-  async show() {
-    await ViewLoader.load("js/View/start.html");
+  constructor(appController) {
+    this.appController = appController;
+    this.view = new StartView();
+    this.setupEventHandlers();
+  }
 
-    document.getElementById("startSingleBtn").onclick = () => {
-      const game = new GameController();
-      game.start();
-    };
+  setupEventHandlers() {
+    this.view.onStartSingleClick(() => this.handleStartSingle());
+  }
+
+  show() {
+    this.view.show();
+  }
+
+  hide() {
+    this.view.hide();
+  }
+
+  handleStartSingle() {
+    this.hide();
+    // TODO: Implémenter le mode solo ou rediriger vers home
+    // Pour l'instant, on navigue vers l'accueil
+    this.appController.showHome();
   }
 }
+

@@ -3,7 +3,7 @@
  */
 export default class Player {
     constructor(pseudo, x, y, color, direction) {
-        this.pseudo;
+        this.pseudo = pseudo;
         this.x = x;
         this.y = y;
         this.color = color;
@@ -38,14 +38,14 @@ export default class Player {
         }
     }
 
-    updateScore(){
-        if(this.alive){
-            this.score ++;
+    updateScore() {
+        if (this.alive) {
+            this.score++;
             return this.score;
         }
     }
 
-    die(){
+    die() {
         this.alive = false;
         console.log(this.pseudo + "est mort")
     }

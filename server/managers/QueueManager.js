@@ -5,10 +5,10 @@
 class QueueManager {
   constructor() {
     // File d'attente des joueurs en attente
-    this.waitingPlayers = [];
+    this.waitingPlayers = []; // { pseudo, connection, joinedAt }
 
     // Nombre de joueurs requis pour démarrer une partie
-    this.PLAYERS_PER_GAME = 2;
+    this.PLAYERS_PER_GAME = 4;
   }
 
   /**
@@ -37,14 +37,16 @@ class QueueManager {
       joinedAt: Date.now()
     });
 
-    console.log(`[QueueManager] ${pseudo} a rejoint la file (${this.waitingPlayers.length}/${this.PLAYERS_PER_GAME})`);
+    console.log('[QueueManager] ' + pseudo + ' a rejoint la file (' + this.waitingPlayers.length + '/' + this.PLAYERS_PER_GAME + ')');
 
     // Notifier le joueur qu'il a rejoint la file
     return {
       type: "JOIN_QUEUE_SUCCESS",
       data: {
         position: this.waitingPlayers.length,
-        playersNeeded: this.PLAYERS_PER_GAME
+        pseudo: pseudo,
+        playersNeeded: this.PLAYERS_PER_GAME,
+        players: this.waitingPlayers.map(p => ({ pseudo: p.pseudo }))
       }
     };
   }
@@ -58,7 +60,7 @@ class QueueManager {
 
     if (index !== -1) {
       this.waitingPlayers.splice(index, 1);
-      console.log(`[QueueManager] ${pseudo} a quitté la file (${this.waitingPlayers.length}/${this.PLAYERS_PER_GAME})`);
+      console.log('[QueueManager] ' + pseudo + ' a quitté la file (' + this.waitingPlayers.length + '/' + this.PLAYERS_PER_GAME + ')');
     }
   }
 
@@ -71,7 +73,7 @@ class QueueManager {
       // Extraire les N premiers joueurs
       const gamePlayers = this.waitingPlayers.splice(0, this.PLAYERS_PER_GAME);
 
-      console.log(`[QueueManager] Création d'une partie avec : ${gamePlayers.map(p => p.pseudo).join(', ')}`);
+      console.log('[QueueManager] Création d\'une partie avec : ' + gamePlayers.map(p => p.pseudo).join(', '));
 
       return gamePlayers;
     }
@@ -82,18 +84,31 @@ class QueueManager {
   /**
    * Notifie tous les joueurs en attente de leur position
    */
-  notifyWaitingPlayers() {
+  notifyWaitingPlayers(excludePseudo = null) {
+    // Liste des joueurs en attente
+    const playersList = this.waitingPlayers.map(p => ({ pseudo: p.pseudo }));
+
     this.waitingPlayers.forEach((player, index) => {
+      // Skip le joueur qui vient de rejoindre
+      if (excludePseudo && player.pseudo === excludePseudo) {
+        return;
+      }
+
       try {
-        player.connection.sendUTF(JSON.stringify({
+        // Calculer la vraie position du joueur dans la file
+        const position = this.waitingPlayers.indexOf(player) + 1;
+
+        const msg = {
           type: "QUEUE_UPDATE",
           data: {
-            position: index + 1,
-            playersNeeded: this.PLAYERS_PER_GAME
+            position: position,
+            playersNeeded: this.PLAYERS_PER_GAME,
+            players: playersList
           }
-        }));
+        };
+        player.connection.sendUTF(JSON.stringify(msg));
       } catch (error) {
-        console.error(`[QueueManager] Erreur lors de la notification de ${player.pseudo}:`, error);
+        console.error('[QueueManager] Erreur lors de la notification de ' + player.pseudo + ':', error);
       }
     });
   }

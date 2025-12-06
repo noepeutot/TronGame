@@ -10,8 +10,3 @@ window.addEventListener("DOMContentLoaded", () => {
 
     console.log("Application Tron initialisée");
 });
-
-// TODO: à supprimer
-import LoginController from "./Controller/LoginController.js";
-
-new LoginController().show();
