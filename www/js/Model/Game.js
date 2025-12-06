@@ -1,5 +1,8 @@
 import Player from './Player.js';
 
+/**
+ * Classe représentant le modèle du jeu Tron.
+ */
 export default class Game {
     constructor(width, height) {
         this.width = width;

@@ -1,3 +1,6 @@
+/**
+ * Classe représentant un joueur dans le jeu Tron.
+ */
 export default class Player {
     constructor(pseudo, x, y, color, direction) {
         this.pseudo;

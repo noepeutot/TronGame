@@ -8,7 +8,7 @@ class QueueManager {
     this.waitingPlayers = [];
 
     // Nombre de joueurs requis pour démarrer une partie
-    this.PLAYERS_PER_GAME = 4;
+    this.PLAYERS_PER_GAME = 2;
   }
 
   /**
@@ -20,7 +20,7 @@ class QueueManager {
   addPlayer(pseudo, connection) {
     // Vérifier si le joueur n'est pas déjà dans la file
     const alreadyInQueue = this.waitingPlayers.find(p => p.pseudo === pseudo);
-    
+
     if (alreadyInQueue) {
       return {
         type: "JOIN_QUEUE_ERROR",
@@ -55,7 +55,7 @@ class QueueManager {
    */
   removePlayer(pseudo) {
     const index = this.waitingPlayers.findIndex(p => p.pseudo === pseudo);
-    
+
     if (index !== -1) {
       this.waitingPlayers.splice(index, 1);
       console.log(`[QueueManager] ${pseudo} a quitté la file (${this.waitingPlayers.length}/${this.PLAYERS_PER_GAME})`);
@@ -70,12 +70,12 @@ class QueueManager {
     if (this.waitingPlayers.length >= this.PLAYERS_PER_GAME) {
       // Extraire les N premiers joueurs
       const gamePlayers = this.waitingPlayers.splice(0, this.PLAYERS_PER_GAME);
-      
+
       console.log(`[QueueManager] Création d'une partie avec : ${gamePlayers.map(p => p.pseudo).join(', ')}`);
-      
+
       return gamePlayers;
     }
-    
+
     return null;
   }
 
