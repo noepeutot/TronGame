@@ -4,91 +4,129 @@
  */
 class QueueManager {
   constructor() {
-    // File d'attente des joueurs en attente
-    this.waitingPlayers = []; // { pseudo, connection, joinedAt }
+    // Files d'attente séparées par mode de jeu
+    this.queues = {
+      SOLO: [],
+      TWO_PLAYERS: [],
+      FOUR_PLAYERS: []
+    };
 
-    // Nombre de joueurs requis pour démarrer une partie
-    this.PLAYERS_PER_GAME = 4;
+    // Nombre de joueurs requis par mode de jeu
+    this.PLAYERS_CONFIG = {
+      SOLO: 1,
+      TWO_PLAYERS: 2,
+      FOUR_PLAYERS: 4
+    };
   }
 
   /**
-   * Ajoute un joueur à la file d'attente
+   * Ajoute un joueur à la file d'attente d'un mode de jeu spécifique
    * @param {string} pseudo - Pseudo du joueur
    * @param {object} connection - Connexion WebSocket du joueur
+   * @param {string} gameMode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
    * @returns {object} Résultat de l'opération
    */
-  addPlayer(pseudo, connection) {
-    // Vérifier si le joueur n'est pas déjà dans la file
-    const alreadyInQueue = this.waitingPlayers.find(p => p.pseudo === pseudo);
-
-    if (alreadyInQueue) {
+  addPlayer(pseudo, connection, gameMode = 'FOUR_PLAYERS') {
+    // Valider le mode de jeu
+    if (!this.queues[gameMode]) {
       return {
         type: "JOIN_QUEUE_ERROR",
         data: {
-          message: "Vous êtes déjà dans la file d'attente."
+          message: "Mode de jeu invalide."
         }
       };
     }
 
-    // Ajouter le joueur à la file d'attente
-    this.waitingPlayers.push({
+    // Vérifier si le joueur n'est pas déjà dans UNE file d'attente
+    for (const mode in this.queues) {
+      const alreadyInQueue = this.queues[mode].find(p => p.pseudo === pseudo);
+      if (alreadyInQueue) {
+        return {
+          type: "JOIN_QUEUE_ERROR",
+          data: {
+            message: "Vous êtes déjà dans une file d'attente."
+          }
+        };
+      }
+    }
+
+    // Ajouter le joueur à la file d'attente du mode choisi
+    this.queues[gameMode].push({
       pseudo,
       connection,
       joinedAt: Date.now()
     });
 
-    console.log('[QueueManager] ' + pseudo + ' a rejoint la file (' + this.waitingPlayers.length + '/' + this.PLAYERS_PER_GAME + ')');
+    const playersNeeded = this.PLAYERS_CONFIG[gameMode];
+    console.log(`[QueueManager] ${pseudo} a rejoint la file ${gameMode} (${this.queues[gameMode].length}/${playersNeeded})`);
 
     // Notifier le joueur qu'il a rejoint la file
     return {
       type: "JOIN_QUEUE_SUCCESS",
       data: {
-        position: this.waitingPlayers.length,
+        position: this.queues[gameMode].length,
         pseudo: pseudo,
-        playersNeeded: this.PLAYERS_PER_GAME,
-        players: this.waitingPlayers.map(p => ({ pseudo: p.pseudo }))
+        gameMode: gameMode,
+        playersNeeded: playersNeeded,
+        players: this.queues[gameMode].map(p => ({ pseudo: p.pseudo }))
       }
     };
   }
 
   /**
-   * Retire un joueur de la file d'attente
+   * Retire un joueur de toutes les files d'attente
    * @param {string} pseudo - Pseudo du joueur à retirer
    */
   removePlayer(pseudo) {
-    const index = this.waitingPlayers.findIndex(p => p.pseudo === pseudo);
+    for (const mode in this.queues) {
+      const index = this.queues[mode].findIndex(p => p.pseudo === pseudo);
 
-    if (index !== -1) {
-      this.waitingPlayers.splice(index, 1);
-      console.log('[QueueManager] ' + pseudo + ' a quitté la file (' + this.waitingPlayers.length + '/' + this.PLAYERS_PER_GAME + ')');
+      if (index !== -1) {
+        this.queues[mode].splice(index, 1);
+        const playersNeeded = this.PLAYERS_CONFIG[mode];
+        console.log(`[QueueManager] ${pseudo} a quitté la file ${mode} (${this.queues[mode].length}/${playersNeeded})`);
+        return mode; // Retourne le mode dans lequel le joueur était
+      }
     }
+    return null;
   }
 
   /**
-   * Vérifie s'il y a assez de joueurs pour créer une partie
-   * @returns {array|null} Tableau des joueurs pour la partie, ou null si pas assez
+   * Vérifie s'il y a assez de joueurs pour créer une partie dans un mode donné
+   * @param {string} gameMode - Mode de jeu à vérifier
+   * @returns {object|null} Objet avec les joueurs et le mode, ou null si pas assez
    */
-  checkAndCreateGame() {
-    if (this.waitingPlayers.length >= this.PLAYERS_PER_GAME) {
+  checkAndCreateGame(gameMode) {
+    const playersNeeded = this.PLAYERS_CONFIG[gameMode];
+
+    if (this.queues[gameMode].length >= playersNeeded) {
       // Extraire les N premiers joueurs
-      const gamePlayers = this.waitingPlayers.splice(0, this.PLAYERS_PER_GAME);
+      const gamePlayers = this.queues[gameMode].splice(0, playersNeeded);
 
-      console.log('[QueueManager] Création d\'une partie avec : ' + gamePlayers.map(p => p.pseudo).join(', '));
+      console.log(`[QueueManager] Création d'une partie ${gameMode} avec : ${gamePlayers.map(p => p.pseudo).join(', ')}`);
 
-      return gamePlayers;
+      return {
+        players: gamePlayers,
+        gameMode: gameMode
+      };
     }
 
     return null;
   }
 
   /**
-   * Notifie tous les joueurs en attente de leur position
+   * Notifie tous les joueurs en attente d'un mode spécifique
+   * @param {string} gameMode - Mode de jeu
+   * @param {string} excludePseudo - Pseudo à exclure de la notification
    */
-  notifyWaitingPlayers(excludePseudo = null) {
-    // Liste des joueurs en attente
-    const playersList = this.waitingPlayers.map(p => ({ pseudo: p.pseudo }));
+  notifyWaitingPlayers(gameMode, excludePseudo = null) {
+    if (!this.queues[gameMode]) return;
 
-    this.waitingPlayers.forEach((player, index) => {
+    // Liste des joueurs en attente
+    const playersList = this.queues[gameMode].map(p => ({ pseudo: p.pseudo }));
+    const playersNeeded = this.PLAYERS_CONFIG[gameMode];
+
+    this.queues[gameMode].forEach((player) => {
       // Skip le joueur qui vient de rejoindre
       if (excludePseudo && player.pseudo === excludePseudo) {
         return;
@@ -96,29 +134,35 @@ class QueueManager {
 
       try {
         // Calculer la vraie position du joueur dans la file
-        const position = this.waitingPlayers.indexOf(player) + 1;
+        const position = this.queues[gameMode].indexOf(player) + 1;
 
         const msg = {
           type: "QUEUE_UPDATE",
           data: {
             position: position,
-            playersNeeded: this.PLAYERS_PER_GAME,
+            gameMode: gameMode,
+            playersNeeded: playersNeeded,
             players: playersList
           }
         };
         player.connection.sendUTF(JSON.stringify(msg));
       } catch (error) {
-        console.error('[QueueManager] Erreur lors de la notification de ' + player.pseudo + ':', error);
+        console.error(`[QueueManager] Erreur lors de la notification de ${player.pseudo}:`, error);
       }
     });
   }
 
   /**
-   * Récupère le nombre de joueurs en attente
-   * @returns {number}
+   * Récupère le nombre de joueurs en attente pour tous les modes
+   * @returns {object}
    */
   getWaitingCount() {
-    return this.waitingPlayers.length;
+    return {
+      SOLO: this.queues.SOLO.length,
+      TWO_PLAYERS: this.queues.TWO_PLAYERS.length,
+      FOUR_PLAYERS: this.queues.FOUR_PLAYERS.length,
+      total: this.queues.SOLO.length + this.queues.TWO_PLAYERS.length + this.queues.FOUR_PLAYERS.length
+    };
   }
 }
 

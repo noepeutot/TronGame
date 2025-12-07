@@ -4,7 +4,9 @@
 export default class StartView {
     constructor() {
         this.container = document.getElementById('view-start');
-        this.startSingleBtn = document.getElementById('startSingleBtn');
+        this.startSoloBtn = document.getElementById('startSoloBtn');
+        this.start2PlayersBtn = document.getElementById('start2PlayersBtn');
+        this.start4PlayersBtn = document.getElementById('start4PlayersBtn');
     }
 
     /**
@@ -27,7 +29,23 @@ export default class StartView {
      * Définit le gestionnaire d'événement pour le clic sur le bouton "Solo".
      * @param {Function} callback Fonction à appeler lors du clic
      */
-    onStartSingleClick(callback) {
-        this.startSingleBtn.addEventListener('click', callback);
+    onStartSoloClick(callback) {
+        this.startSoloBtn.addEventListener('click', callback);
+    }
+
+    /**
+     * Définit le gestionnaire d'événement pour le clic sur le bouton "2 joueurs".
+     * @param {Function} callback Fonction à appeler lors du clic
+     */
+    onStart2PlayersClick(callback) {
+        this.start2PlayersBtn.addEventListener('click', callback);
+    }
+
+    /**
+     * Définit le gestionnaire d'événement pour le clic sur le bouton "4 joueurs".
+     * @param {Function} callback Fonction à appeler lors du clic
+     */
+    onStart4PlayersClick(callback) {
+        this.start4PlayersBtn.addEventListener('click', callback);
     }
 }

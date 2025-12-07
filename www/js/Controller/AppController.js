@@ -39,7 +39,7 @@ export default class AppController {
         // État
         this.playerName = null;
         this.lobbyState = {
-            maxPlayers: 1,
+            maxPlayers: null,
             players: [],
             countdown: null
         };
@@ -69,7 +69,7 @@ export default class AppController {
         // Initialiser la WebSocket dès le départ
         this.setupWebSocket();
 
-        // Toujours afficher le login au démarrage (sessionStorage effacé ci-dessus)
+        // Toujours afficher le login au démarrage
         this.showLogin();
     }
 
@@ -238,12 +238,8 @@ export default class AppController {
      * Gère le clic sur le bouton "Jouer".
      */
     handlePlayClick() {
-        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-            console.log("Envoi de JOIN_QUEUE...");
-            this.ws.send(JSON.stringify({ type: 'JOIN_QUEUE' }));
-        } else {
-            console.warn("WebSocket non connecté");
-        }
+        // Naviguer vers le choix du mode de jeu
+        this.showStart();
     }
 
     /**
@@ -265,7 +261,7 @@ export default class AppController {
         // Utiliser la liste des joueurs envoyée par le serveur
         const playersList = data.players || [];
 
-        // Mettre à jour le compteur avec le nombre TOTAL de joueurs (pas la position du joueur)
+        // Mettre à jour le compteur avec le nombre TOTAL de joueurs
         this.lobbyView.updatePlayerCount(playersList.length, data.playersNeeded);
         this.lobbyView.updatePlayersList(playersList);
 
@@ -290,7 +286,7 @@ export default class AppController {
         this.gameController = new GameController(this.gameView, this.ws);
         this.gameController.startFromServer(data);
 
-        // Le jeu démarrera après le countdown du serveur (via GAME_START ou automatiquement)
+        // Le jeu démarrera après le countdown du serveur
         // Attendre le délai du countdown avant de start
         setTimeout(() => {
             this.gameController.start();

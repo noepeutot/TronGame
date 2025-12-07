@@ -68,18 +68,6 @@
         </div>
     </div>
 
-    <!-- START MENU -->
-    <div id="view-start" class="view hidden">
-        <div class="lobby-outer-border">
-            <h1 class="title">TRON GAME</h1>
-            <h2 class="title">Choisir un mode de jeu</h2>
-
-            <div class="menu">
-                <button id="startSingleBtn" class="btn play-btn">Solo</button>
-            </div>
-        </div>
-    </div>
-
     <!-- ACCUEIL -->
     <div id="view-accueil" class="view hidden">
         <div class="lobby-outer-border">
@@ -97,6 +85,20 @@
         </div>
     </div>
 
+    <!-- CHOIX MODE DE JEU -->
+    <div id="view-start" class="view hidden">
+        <div class="lobby-outer-border">
+            <h1 class="title">TRON GAME</h1>
+            <h2 class="title">Choisir un mode de jeu</h2>
+
+            <div class="menu">
+                <button id="startSoloBtn" class="btn play-btn">Solo</button>
+                <button id="start2PlayersBtn" class="btn play-btn">2 joueurs</button>
+                <button id="start4PlayersBtn" class="btn play-btn">4 joueurs</button>
+            </div>
+        </div>
+    </div>
+
     <!-- SALLE D'ATTENTE -->
     <div id="view-lobby" class="view hidden">
         <div class="lobby-outer-border">
@@ -105,7 +107,7 @@
                 <h2 class="title">Salle d'attente</h2>
 
                 <p id="lobby-info" class="lobby-info">
-                    Joueurs connectés : 0 / 4
+                    Joueurs connectés :
                 </p>
 
                 <ul id="players-list" class="players-list"></ul>

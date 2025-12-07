@@ -20,7 +20,7 @@ export default class GameController {
         this.isRunning = false;
 
         // Timing pour synchroniser avec le serveur
-        this.tickRate = 1000; // 1000ms = 1 tick/seconde (doit correspondre au serveur)
+        this.tickRate = 200; // 200ms par défaut
         this.lastUpdateTime = 0;
     }
 
@@ -30,8 +30,8 @@ export default class GameController {
     startFromServer(gameData) {
         console.log("Démarrage de la partie", gameData);
 
-        // Récupérer le tickRate du serveur
-        this.tickRate = gameData.tickRate || 100; // Utiliser le tickRate du serveur, défaut à 100ms
+        // Récupérer le tickRate du serveur ou utiliser 200ms par défaut
+        this.tickRate = gameData.tickRate || 200;
 
         // Créer le jeu
         this.game = new Game(gameData.gridSize || 60, gameData.gridSize || 60);

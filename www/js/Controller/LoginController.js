@@ -42,16 +42,12 @@ export default class LoginController {
       return;
     }
 
-    console.log("[LoginController] Envoi de la requête LOGIN");
-
     // Enregistrer un callback pour recevoir la réponse
     this.appController.loginCallback = (response) => {
-      console.log("[LoginController] Réponse reçue:", response);
-
       if (response.type === "LOGIN_SUCCESS") {
-        // Sauvegarder le pseudo dans sessionStorage
+        // Sauvegarder le pseudo dans sessionStorage 
         sessionStorage.setItem('playerName', pseudo);
-        console.log('[LoginController] ' + pseudo + ' authentifié avec succès');
+        console.log('[LoginController] ' + pseudo + ' authentifié avec succès !');
 
         // Mettre à jour le playerName dans AppController
         this.appController.playerName = pseudo;
@@ -60,10 +56,10 @@ export default class LoginController {
         // Nettoyer le callback
         this.appController.loginCallback = null;
 
-        // Nettoyer et naviguer vers la vue start
+        // Nettoyer et naviguer vers l'accueil
         this.view.clearInputs();
         this.hide();
-        this.appController.showStart();
+        this.appController.showHome();
 
       } else if (response.type === "LOGIN_ERROR") {
         // Afficher le message d'erreur

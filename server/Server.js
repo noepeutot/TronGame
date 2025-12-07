@@ -110,20 +110,23 @@ wsServer.on('request', function (request) {
                         break;
                     }
 
-                    // Ajouter le joueur à la file
-                    const queueResult = queueManager.addPlayer(pseudo, connection);
+                    // Récupérer le mode de jeu (par défaut FOUR_PLAYERS)
+                    const gameMode = data.gameMode || 'FOUR_PLAYERS';
+
+                    // Ajouter le joueur à la file avec le mode de jeu
+                    const queueResult = queueManager.addPlayer(pseudo, connection, gameMode);
                     connection.sendUTF(JSON.stringify(queueResult));
 
-                    // Notifier tous les joueurs en attente (SAUF celui qui vient de rejoindre)
-                    queueManager.notifyWaitingPlayers(pseudo);
+                    // Notifier tous les joueurs en attente du même mode (SAUF celui qui vient de rejoindre)
+                    queueManager.notifyWaitingPlayers(gameMode, pseudo);
 
-                    // Vérifier si on peut créer une partie
-                    const gamePlayers = queueManager.checkAndCreateGame();
-                    if (gamePlayers) {
-                        console.log('[Server] Création d\'une partie avec:', gamePlayers.map(p => p.pseudo).join(', '));
+                    // Vérifier si on peut créer une partie dans ce mode
+                    const gameData = queueManager.checkAndCreateGame(gameMode);
+                    if (gameData) {
+                        console.log(`[Server] Création d'une partie ${gameData.gameMode} avec:`, gameData.players.map(p => p.pseudo).join(', '));
 
-                        // Créer la partie avec le GameManager
-                        const gameId = gameManager.createGame(gamePlayers);
+                        // Créer la partie avec le GameManager en passant le mode de jeu
+                        const gameId = gameManager.createGame(gameData.players, gameData.gameMode);
 
                         // Planifier la sauvegarde de la partie après sa fin
                         scheduleGameSave(gameId);
@@ -212,19 +215,19 @@ wsServer.on('request', function (request) {
         if (pseudo) {
             console.log('[Server] ' + pseudo + ' déconnecté');
 
-            // Retirer le joueur de la file d'attente s'il y était
-            queueManager.removePlayer(pseudo);
+            // Retirer le joueur de la file d'attente s'il y était et récupérer son mode
+            const gameMode = queueManager.removePlayer(pseudo);
 
             // Notifier le GameManager de la déconnexion
             gameManager.handlePlayerDisconnect(pseudo);
 
-            // Notifier les autres joueurs en attente
-            queueManager.notifyWaitingPlayers();
+            // Notifier les autres joueurs en attente du même mode
+            if (gameMode) {
+                queueManager.notifyWaitingPlayers(gameMode);
+            }
 
             // Supprimer la connexion de la map
             connections.delete(connection);
-        } else {
-            console.log('[Server] Client déconnecté');
         }
     });
 });

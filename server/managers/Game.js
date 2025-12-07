@@ -3,10 +3,11 @@
  * Représente une partie individuelle de Tron avec sa logique de jeu
  */
 class Game {
-  constructor(gameId, players, gridSize = 50) {
+  constructor(gameId, players, gameMode, gridSize = 50) {
     this.gameId = gameId;       // ID de la partie
+    this.gameMode = gameMode;   // Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
     this.gridSize = gridSize;   // Taille de la grille (50x50 par défaut)
-    this.state = "WAITING";     // État de la partie : WAITING, PLAYING, FINISHED
+    this.state = "WAITING";     // état de la partie (WAITING, PLAYING, FINISHED)
     this.startTime = null;      // Temps de début de la partie
     this.endTime = null;        // Temps de fin de la partie
 
@@ -37,7 +38,7 @@ class Game {
     this.tickInterval = null;
 
     // Intervalle de temps pour chaque tick du jeu en ms
-    this.tickRate = 500;
+    this.tickRate = 200;
   }
 
   /**
@@ -46,35 +47,59 @@ class Game {
    * @return {string} Couleur du joueur
    */
   getPlayerColor(index) {
-    const colors = ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"];
+    const colors = ["#FF0000", "#00FF00", "##0000FF", "#FFFF00"];
     return colors[index] || "#FFFFFF";
   }
 
   /**
-   * Retourne la position de départ d'un joueur
+   * Retourne la position de départ d'un joueur selon le mode de jeu
    * @param {number} index - Index du joueur
    * @return {object} Position de départ du joueur
    */
   getStartPosition(index) {
     const margin = 5; // Marge par rapport aux bords
-    const positions = [
-      { x: margin, y: margin }, // Haut-gauche
-      { x: this.gridSize - margin - 1, y: margin }, // Haut-droite
-      { x: margin, y: this.gridSize - margin - 1 }, // Bas-gauche
-      { x: this.gridSize - margin - 1, y: this.gridSize - margin - 1 } // Bas-droite
-    ];
-    return positions[index] || { x: margin, y: margin };
+
+    // Positions selon le mode de jeu
+    if (this.gameMode === 'SOLO') {
+      // Solo : en haut-gauche
+      return { x: margin, y: margin };
+    } else if (this.gameMode === 'TWO_PLAYERS') {
+      // 2 joueurs : un en haut-gauche, un en bas-droite
+      const positions = [
+        { x: margin, y: margin },
+        { x: this.gridSize - margin - 1, y: this.gridSize - margin - 1 }
+      ];
+      return positions[index];
+    } else { // FOUR_PLAYERS
+      // 4 joueurs : aux quatre coins
+      const positions = [
+        { x: margin, y: margin }, // Haut-gauche
+        { x: this.gridSize - margin - 1, y: margin }, // Haut-droite
+        { x: margin, y: this.gridSize - margin - 1 }, // Bas-gauche
+        { x: this.gridSize - margin - 1, y: this.gridSize - margin - 1 } // Bas-droite
+      ];
+      return positions[index] || { x: margin, y: margin };
+    }
   }
 
   /**
-   * Retourne la direction de départ d'un joueur
+   * Retourne la direction de départ d'un joueur selon le mode de jeu
    * @param {number} index - Index du joueur
    * @return {string} Direction de départ du joueur
    */
   getStartDirection(index) {
-    const directions = ["RIGHT", "DOWN", "UP", "LEFT"]; // Directions possibles
-
-    return directions[index] || "RIGHT";
+    if (this.gameMode === 'SOLO') {
+      // Solo : vers la droite
+      return "RIGHT";
+    } else if (this.gameMode === 'TWO_PLAYERS') {
+      // 2 joueurs : un vers la droite, un vers la gauche
+      const directions = ["RIGHT", "LEFT"];
+      return directions[index];
+    } else { // FOUR_PLAYERS
+      // 4 joueurs : directions variées depuis les coins
+      const directions = ["RIGHT", "DOWN", "UP", "LEFT"];
+      return directions[index] || "RIGHT";
+    }
   }
 
   /**
@@ -106,9 +131,6 @@ class Game {
       }
     });
 
-    // Vérifier les collisions
-    this.checkCollisions();
-
     // Mettre à jour les scores des joueurs
     this.updateScores();
 
@@ -123,10 +145,11 @@ class Game {
    * Déplace un joueur dans sa direction actuelle
    */
   movePlayer(player) {
-    // Copie de la position actuelle du joueur
-    const newPos = { ...player.position };
+    // Sauvegarder l'ancienne position
+    const oldPos = { ...player.position };
 
-    // Déplacer le joueur dans la direction actuelle    
+    // Calculer la NOUVELLE position selon la direction
+    const newPos = { ...player.position };
     switch (player.direction) {
       case "UP":
         newPos.y -= 1;
@@ -142,37 +165,27 @@ class Game {
         break;
     }
 
-    // Mettre à jour la position du joueur
+    // Vérification des collisions sur la NOUVELLE position
+    const { x, y } = newPos;
+
+    // Collision avec les murs ?
+    if (x < 0 || x >= this.gridSize || y < 0 || y >= this.gridSize) {
+      this.eliminatePlayer(player, "wall");
+      return; // Ne pas bouger si collision
+    }
+
+    // Collision avec une trace (la sienne ou celle d'un autre) ?
+    if (this.grid[y][x] !== 0) {
+      const hitPlayerIndex = this.grid[y][x] - 1;
+      this.eliminatePlayer(player, "trace", hitPlayerIndex);
+      return; // Ne pas bouger si collision
+    }
+
+    // Marquer l'ancienne position dans la grille
+    this.grid[oldPos.y][oldPos.x] = player.index + 1;
+
+    // Appliquer le mouvement
     player.position = newPos;
-  }
-
-  /**
-   * Vérifie les collisions pour tous les joueurs vivants
-   * Si une collision est détectée, le joueur est éliminé
-   * Sinon, la position du joueur est marquée dans la grille
-   */
-  checkCollisions() {
-    this.players.forEach(player => {
-      if (!player.alive) return;
-
-      const { x, y } = player.position;
-
-      // Si collision avec les murs, éliminer le joueur
-      if (x < 0 || x >= this.gridSize || y < 0 || y >= this.gridSize) {
-        this.eliminatePlayer(player, "wall");
-        return;
-      }
-
-      // Si collision avec une trace (la sienne ou celle d'un autre), éliminer le joueur
-      if (this.grid[y][x] !== 0) {
-        const hitPlayerIndex = this.grid[y][x] - 1;
-        this.eliminatePlayer(player, "trace", hitPlayerIndex);
-        return;
-      }
-
-      // Marquer la nouvelle position du joueur dans la grille
-      this.grid[y][x] = player.index + 1;
-    });
   }
 
   /**
@@ -266,7 +279,12 @@ class Game {
     // Récupérer les joueurs vivants
     const alivePlayers = this.players.filter(p => p.alive);
 
-    // Si moins de 2 joueurs vivants, la partie est terminée
+    // En mode solo, la partie se termine uniquement quand le joueur meurt
+    if (this.gameMode === 'SOLO') {
+      return alivePlayers.length === 0;
+    }
+
+    // Pour les autres modes, si moins de 2 joueurs vivants, la partie est terminée
     return alivePlayers.length <= 1;
   }
 
@@ -325,11 +343,11 @@ class Game {
   broadcastCollision(playerPseudo, reason, killerPseudo = null) {
     let byWho;
 
-    if (reason === "WALL") {
+    if (reason === "wall") {
       byWho = "WALL";
-    } else if (reason === "DISCONNECT") {
+    } else if (reason === "disconnect") {
       byWho = "DISCONNECT"; // Connexion perdue avec la web socket
-    } else if (reason === "TRACE") {
+    } else if (reason === "trace") {
       if (killerPseudo !== null && killerPseudo !== playerPseudo) {
         byWho = killerPseudo; // Collision avec un autre joueur
       } else {

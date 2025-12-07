@@ -23,14 +23,15 @@ class GameManager {
   /**
    * Crée une nouvelle partie avec les joueurs fournis
    * @param {Array} players - Tableau des joueurs {pseudo, connection}
+   * @param {string} gameMode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
    * @returns {string} ID de la partie créée
    */
-  createGame(players) {
+  createGame(players, gameMode) {
     // Générer un ID de partie unique
     const gameId = 'game_' + this.nextGameId++;
 
-    // Créer la partie avec les joueurs fournis
-    const game = new Game(gameId, players, this.GRID_SIZE);
+    // Créer la partie avec les joueurs fournis et le mode de jeu
+    const game = new Game(gameId, players, gameMode, this.GRID_SIZE);
     this.games.set(gameId, game);
 
     // Associer chaque joueur à cette partie
@@ -38,7 +39,7 @@ class GameManager {
       this.playerToGame.set(player.pseudo, gameId);
     });
 
-    console.log('[GameManager] Partie ' + gameId + ' créée avec ' + players.length + ' joueurs');
+    console.log('[GameManager] Partie ' + gameId + ' (' + gameMode + ') créée avec ' + players.length + ' joueurs');
 
     // Notifier les joueurs que la partie commence
     this.notifyGameStarting(game);

@@ -9,7 +9,9 @@ export default class StartController {
   }
 
   setupEventHandlers() {
-    this.view.onStartSingleClick(() => this.handleStartSingle());
+    this.view.onStartSoloClick(() => this.handleStartGame('SOLO'));
+    this.view.onStart2PlayersClick(() => this.handleStartGame('TWO_PLAYERS'));
+    this.view.onStart4PlayersClick(() => this.handleStartGame('FOUR_PLAYERS'));
   }
 
   show() {
@@ -20,11 +22,18 @@ export default class StartController {
     this.view.hide();
   }
 
-  handleStartSingle() {
+  handleStartGame(gameMode) {
     this.hide();
-    // TODO: Implémenter le mode solo ou rediriger vers home
-    // Pour l'instant, on navigue vers l'accueil
-    this.appController.showHome();
+    // Rejoindre la file d'attente avec le mode de jeu
+    if (this.appController.ws && this.appController.ws.readyState === WebSocket.OPEN) {
+      console.log(`Envoi de JOIN_QUEUE avec le mode: ${gameMode}`);
+      this.appController.ws.send(JSON.stringify({
+        type: 'JOIN_QUEUE',
+        gameMode: gameMode
+      }));
+    } else {
+      console.warn("WebSocket non connecté");
+    }
   }
 }
 
