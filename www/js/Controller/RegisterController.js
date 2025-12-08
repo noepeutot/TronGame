@@ -38,13 +38,12 @@ export default class RegisterController {
       return;
     }
 
-    // TODO: Ajouter la logique d'inscription avec le serveur
-    console.log("Register OK:", pseudo);
-
-    // Retour à la page de connexion après inscription
-    this.view.clearInputs();
-    this.hide();
-    this.appController.showLogin();
+    // Envoyer la demande d'inscription au serveur
+    this.appController.sendMessage({
+      type: "REGISTER",
+      pseudo: pseudo,
+      password: password
+    });
   }
 
   handleBackToLogin() {

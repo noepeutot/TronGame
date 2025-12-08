@@ -108,6 +108,62 @@ class GameManager {
   }
 
   /**
+   * Gère le changement de direction d'un joueur
+   * @param {object} connection - Connexion WebSocket
+   * @param {object} authManager - Instance d'AuthManager
+   * @param {string} direction - Nouvelle direction demandée
+   */
+  handleChangeDirection(connection, authManager, direction) {
+    // Vérifier l'authentification
+    const pseudo = authManager.getPseudo(connection);
+
+    if (!pseudo) {
+      connection.sendUTF(JSON.stringify({
+        type: "CHANGE_DIRECTION_ERROR",
+        data: {
+          message: "Vous devez être connecté."
+        }
+      }));
+      return;
+    }
+
+    // Vérifier que la direction est fournie
+    if (!direction) {
+      connection.sendUTF(JSON.stringify({
+        type: "CHANGE_DIRECTION_ERROR",
+        data: {
+          message: "Direction manquante."
+        }
+      }));
+      return;
+    }
+
+    // Valider la direction
+    const validDirections = ["UP", "DOWN", "LEFT", "RIGHT"];
+    if (!validDirections.includes(direction)) {
+      connection.sendUTF(JSON.stringify({
+        type: "CHANGE_DIRECTION_ERROR",
+        data: {
+          message: "Direction invalide."
+        }
+      }));
+      return;
+    }
+
+    // Changer la direction
+    const success = this.changePlayerDirection(pseudo, direction);
+
+    if (!success) {
+      connection.sendUTF(JSON.stringify({
+        type: "CHANGE_DIRECTION_ERROR",
+        data: {
+          message: "Impossible de changer de direction."
+        }
+      }));
+    }
+  }
+
+  /**
    * Gère la déconnexion d'un joueur
    * @param {string} pseudo - Pseudo du joueur déconnecté
    */
@@ -183,31 +239,6 @@ class GameManager {
     return this.playerToGame.has(pseudo);
   }
 
-  /**
-   * Récupère le nombre de parties actives
-   * @returns {number} Nombre de parties actives
-   */
-  getActiveGamesCount() {
-    return this.games.size;
-  }
-
-  /**
-   * Récupère des statistiques sur les parties sur le serveur
-   * @returns {object} Statistiques sur les parties
-   */
-  getStats() {
-    const playingGames = Array.from(this.games.values()).filter(g => g.state === "PLAYING").length;
-    const waitingGames = Array.from(this.games.values()).filter(g => g.state === "WAITING").length;
-    const finishedGames = Array.from(this.games.values()).filter(g => g.state === "FINISHED").length;
-
-    return {
-      total: this.games.size,
-      playing: playingGames,
-      waiting: waitingGames,
-      finished: finishedGames,
-      activePlayers: this.playerToGame.size
-    };
-  }
 }
 
 module.exports = GameManager;

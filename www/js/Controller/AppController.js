@@ -110,28 +110,27 @@ export default class AppController {
     handleServerMessage(msg) {
         switch (msg.type) {
             case 'LOGIN_SUCCESS':
-                console.log("Authentification réussie !");
-                // Le LoginController gère déjà cette réponse via son callback
                 if (this.loginCallback) {
                     this.loginCallback(msg);
                 }
                 break;
             case 'LOGIN_ERROR':
-                console.warn("Erreur d'authentification :", msg.data.message);
-                // Le LoginController gère déjà cette réponse via son callback
                 if (this.loginCallback) {
                     this.loginCallback(msg);
                 }
                 break;
-            // Fin TODO.    
-            case 'JOIN_QUEUE_SUCCESS':
-                console.log("Rejoint la file d'attente");
-                this.showLobby();
-                this.updateLobby(msg.data);
+
+            case 'REGISTER_SUCCESS':
+                this.registerController.hide();
+                this.showLogin();
                 break;
 
-            case 'QUEUE_UPDATE':
-                this.updateLobby(msg.data);
+            case 'REGISTER_ERROR':
+                this.registerController.view.showMessage(msg.data.message);
+                break;
+
+            case 'JOIN_QUEUE_SUCCESS':
+                this.showLobby();
                 break;
 
             case 'GAME_STARTING':
@@ -143,8 +142,8 @@ export default class AppController {
                 this.displayLeaderboard();
                 break;
 
+            // En jeu donc on transmet au GameController
             default:
-                // Transmettre au GameController si en jeu
                 if (this.gameController) {
                     this.gameController.handleServerMessage(msg);
                 }
@@ -207,13 +206,6 @@ export default class AppController {
     showLobby() {
         this.hideAllViews();
         this.lobbyView.show();
-        this.lobbyView.updatePlayerCount(this.lobbyState.players.length, this.lobbyState.maxPlayers);
-        this.lobbyView.updatePlayersList(this.lobbyState.players);
-
-        const remaining = this.lobbyState.maxPlayers - this.lobbyState.players.length;
-        if (remaining > 0) {
-            this.lobbyView.updateStatus('En attente de ' + remaining + ' joueur' + (remaining > 1 ? 's' : '') + '...');
-        }
     }
 
     /**
@@ -251,27 +243,6 @@ export default class AppController {
             this.ws.send(JSON.stringify({ type: 'LEADERBOARD' }));
         }
         this.showLeaderboard();
-    }
-
-    /**
-     * Permet de mettre à jour la vue du salon d'attente.
-     * @param {*} data Données de mise à jour du salon d'attente
-     */
-    updateLobby(data) {
-        // Utiliser la liste des joueurs envoyée par le serveur
-        const playersList = data.players || [];
-
-        // Mettre à jour le compteur avec le nombre TOTAL de joueurs
-        this.lobbyView.updatePlayerCount(playersList.length, data.playersNeeded);
-        this.lobbyView.updatePlayersList(playersList);
-
-        // Afficher le statut
-        const remaining = data.playersNeeded - playersList.length;
-        if (remaining > 0) {
-            this.lobbyView.updateStatus('En attente de ' + remaining + ' joueur' + (remaining > 1 ? 's' : '') + '...');
-        } else {
-            this.lobbyView.updateStatus('La partie va bientôt commencer !');
-        }
     }
 
     /**
@@ -343,5 +314,17 @@ export default class AppController {
                 this.displayPaginatedLeaderboard();
             }
         );
+    }
+
+    /**
+     * Envoie un message au serveur WebSocket.
+     * @param {object} message - Message à envoyer
+     */
+    sendMessage(message) {
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+            this.ws.send(JSON.stringify(message));
+        } else {
+            console.error("WebSocket n'est pas connecté");
+        }
     }
 }

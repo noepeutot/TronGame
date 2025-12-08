@@ -1,13 +1,36 @@
 /* ============================================================
+   DESIGN SYSTEM - CSS VARIABLES
+   ============================================================ */
+
+:root {
+    --color-primary: cyan;
+    --color-bg: #000;
+    --color-text: cyan;
+    --color-border: cyan;
+    --border-radius-sm: 8px;
+    --border-radius-md: 12px;
+    --border-radius-lg: 20px;
+    --spacing-sm: 8px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 40px;
+}
+
+
+/* ============================================================
    GLOBAL
    ============================================================ */
 
-body { 
-    background: #000; 
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: var(--color-bg);
     margin: 0;
     padding: 0;
-    font-family: Arial, sans-serif;
-    color: cyan;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--color-text);
 }
 
 .hidden {
@@ -19,151 +42,339 @@ body {
    VIEW SYSTEM
    ============================================================ */
 
-/* Chaque écran (view) */
 .view {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     min-height: 100vh;
+    gap: 30px;
+    padding: 20px;
 }
 
 
 /* ============================================================
-   TITLES
+   TYPOGRAPHY
    ============================================================ */
+
+/* Titre principal de page (en dehors des containers) */
+.page-title {
+    font-family: fantasy;
+    font-size: 4em;
+    margin: 0;
+    text-align: center;
+    color: var(--color-primary);
+    text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+}
 
 h1.title {
     font-family: fantasy;
-    font-size: 4em;
+    font-size: 3em;
+    margin: 0 0 20px 0;
+    color: var(--color-primary);
 }
 
 h2.title {
-    font-size: 3em;
+    font-size: 2em;
     font-family: fantasy;
+    margin: 0 0 15px 0;
+    color: var(--color-primary);
 }
 
 h3.title {
-    font-size: 2em;
+    font-size: 1.5em;
     font-family: fantasy;
+    margin: 0 0 10px 0;
+    color: var(--color-primary);
 }
 
 .subtitle {
-    color: cyan;
-    font-size: 2em;
+    color: var(--color-text);
+    font-size: 1.2em;
     margin: 10px 0;
     text-align: center;
 }
 
 
 /* ============================================================
-   WELCOME LINE (Accueil)
+   CONTAINERS - SYSTÈME RÉUTILISABLE
    ============================================================ */
 
-.welcome-line {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: auto;
+/* Container principal moderne */
+.app-container {
+    background: rgba(0, 255, 255, 0.05);
+    border: 3px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-xl);
+    width: 500px;
+    max-width: 90vw;
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
 }
 
-.welcome-line h2.title {
-    font-family: fantasy;
+/* Container pour forms (login, register) */
+.form-container {
+    width: 400px;
+}
+
+/* Container pour contenu plus large */
+.content-container {
+    width: 600px;
+}
+
+/* Container pour tableaux et listes */
+.list-container {
+    width: 800px;
+}
+
+/* Card pour groupes d'éléments */
+.card {
+    background: rgba(0, 255, 255, 0.03);
+    border: 2px solid rgba(0, 255, 255, 0.2);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-lg);
+    margin: var(--spacing-md) 0;
 }
 
 
 /* ============================================================
-   BUTTONS
+   FORMS - SYSTÈME RÉUTILISABLE
    ============================================================ */
 
-.btn {
-    padding: 12px 20px;
-    font-size: 1.2em;
-    border-radius: 6px;
-    border: 2px solid cyan;
-    background: transparent;
-    color: cyan;
-    cursor: pointer;
-    transition: 0.2s;
-    margin: 12px;
-}
-
-.btn:hover {
-    background: cyan;
-    color: black;
-}
-
-/* Bouton retour aligné avec tableau */
-#btnRetourAccueil {
-    align-self: flex-start;
-    margin-left: 15%;
+.form-group {
     margin-bottom: 20px;
 }
 
-
-/* ============================================================
-   SELECTS
-   ============================================================ */
-
-select, .nb-select {
-    background: #000;
-    color: cyan;
-    border: 2px solid cyan;
-    border-radius: 4px;
-    padding: 8px 12px;
-    font-size: 1.1em;
-    margin: 10px;
+.form-label {
+    display: block;
+    color: var(--color-text);
+    font-size: 0.95em;
+    margin-bottom: var(--spacing-sm);
+    font-weight: 500;
 }
 
-
-/* ============================================================
-   LOBBY (salle d’attente)
-   ============================================================ */
-
-.lobby-info {
-    margin-top: 10px;
-    font-size: 1.2em;
-}
-
-.players-list {
-    list-style: none;
-    padding: 0;
-    margin: 20px 0;
-
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    column-gap: 20px;
-    row-gap: 10px;
-
+.form-input {
     width: 100%;
-    max-width: 360px;
+    padding: 12px 15px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid rgba(0, 255, 255, 0.3);
+    border-radius: var(--border-radius-sm);
+    color: var(--color-text);
+    font-size: 1em;
+    transition: border-color 0.3s, box-shadow 0.3s;
 }
 
-.players-list li {
-    background: rgba(0, 255, 255, 0.1);
-    border: 1px solid cyan;
-    padding: 8px 12px;
-    border-radius: 8px;
-    text-align: center;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+.form-input::placeholder {
+    color: rgba(0, 255, 255, 0.4);
 }
 
-.players-list li:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0 10px cyan;
-    cursor: default;
-}
-
-.lobby-status {
-    margin-top: 10px;
-    font-style: italic;
-    font-size: 1.1em;
+.form-input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 8px rgba(0, 255, 255, 0.5);
 }
 
 
 /* ============================================================
-   GAME (canvas view)
+   BUTTONS - SYSTÈME RÉUTILISABLE
+   ============================================================ */
+
+/* Bouton primaire principal */
+.btn-primary {
+    width: 100%;
+    padding: 14px 24px;
+    background: var(--color-primary);
+    color: var(--color-bg);
+    border: none;
+    border-radius: var(--border-radius-sm);
+    font-size: 1.1em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 255, 255, 0.5);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+/* Bouton secondaire (outline) */
+.btn-secondary {
+    padding: 12px 24px;
+    background: transparent;
+    color: var(--color-primary);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--border-radius-sm);
+    font-size: 1.1em;
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s, transform 0.2s;
+}
+
+.btn-secondary:hover {
+    background: var(--color-primary);
+    color: var(--color-bg);
+    transform: translateY(-2px);
+}
+
+/* Groupe de boutons */
+.btn-group {
+    display: flex;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.btn-group .btn-secondary {
+    flex: 1;
+    min-width: 150px;
+}
+
+
+/* ============================================================
+   MESSAGES & LIENS
+   ============================================================ */
+
+.message {
+    text-align: center;
+    margin: 15px 0;
+    font-size: 0.95em;
+    min-height: 20px;
+    color: #ff6b6b;
+}
+
+.message.success {
+    color: #51cf66;
+}
+
+.text-link {
+    text-align: center;
+    margin-top: 25px;
+    color: rgba(0, 255, 255, 0.7);
+    font-size: 0.95em;
+}
+
+.text-link a {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.3s;
+}
+
+.text-link a:hover {
+    color: #fff;
+    text-decoration: underline;
+}
+
+
+/* ============================================================
+   LOBBY / WAITING
+   ============================================================ */
+
+.lobby-waiting {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+    flex: 1;
+}
+
+.lobby-text {
+    font-size: 1.2em;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.lobby-dots {
+    width: 30px;
+    height: 30px;
+}
+
+.lobby-dots svg {
+    width: 100%;
+    height: 100%;
+}
+
+
+/* ============================================================
+   TABLES - SYSTÈME RÉUTILISABLE
+   ============================================================ */
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: rgba(0, 255, 255, 0.05);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+table th,
+table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+}
+
+table th {
+    background: rgba(0, 255, 255, 0.1);
+    font-weight: bold;
+}
+
+table tr:hover {
+    background: rgba(0, 255, 255, 0.15);
+}
+
+
+/* ============================================================
+   PAGINATION
+   ============================================================ */
+
+.pagination {
+    display: flex;
+    gap: var(--spacing-md);
+    justify-content: center;
+    align-items: center;
+    margin-top: 25px;
+}
+
+.pagination button {
+    background: transparent;
+    color: var(--color-primary);
+    border: 2px solid var(--color-primary);
+    padding: 8px 16px;
+    font-size: 1em;
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s;
+}
+
+.pagination button:hover:not([disabled]) {
+    background: var(--color-primary);
+    color: var(--color-bg);
+}
+
+.pagination button[disabled] {
+    background: #333;
+    color: #666;
+    border-color: #666;
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.pagination span {
+    color: var(--color-text);
+}
+
+
+/* ============================================================
+   GAME VIEW
    ============================================================ */
 
 .game-container {
@@ -175,13 +386,13 @@ select, .nb-select {
 .player-info {
     background: rgba(0, 255, 255, 0.1);
     padding: 20px;
-    border: 2px solid cyan;
-    border-radius: 5px;
+    border: 2px solid var(--color-border);
+    border-radius: var(--border-radius-sm);
     color: white;
 }
 
 .player-name {
-    color: cyan;
+    color: var(--color-primary);
     margin: 0 0 10px 0;
     font-size: 1.5em;
 }
@@ -192,201 +403,88 @@ select, .nb-select {
 }
 
 .score-value {
-    color: cyan;
+    color: var(--color-primary);
     font-size: 1.5em;
     margin: 5px 0;
 }
 
-canvas { 
+canvas {
     border: 5px solid #333;
 }
 
 
 /* ============================================================
-   FRAMES / TRON BORDERS
+   LEGACY SUPPORT (pour compatibilité)
    ============================================================ */
 
-.lobby-outer-border {
-    border: 4px solid cyan;
-    border-radius: 30px;
-    width: 70vw;
-    min-height: 80vh;
-    height: auto;
-    padding: 60px 40px 40px 40px;
-    box-sizing: border-box;
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-
-    box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
-}
-
-.lobby-inner-border {
-    border: 3px solid cyan;
-    border-radius: 20px;
-    width: 600px;
-    height: 420px;
-    padding: 40px 60px;
-    box-sizing: border-box;
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.lobby-outer-border,
-.lobby-inner-border {
-    box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
-}
-
-.lobby-title {
-    margin-bottom: 20px;
-}
-
-/* ============================================================
-   CLASSEMENT – TABLEAUX
-   ============================================================ */
-
-.leaderboard table,
-.playerRankSection table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 15px;
-    background: rgba(0,255,255,0.05);
-    border: 1px solid cyan;
-    color: cyan;
-}
-
-.leaderboard th,
-.playerRankSection th,
-.leaderboard td,
-.playerRankSection td {
-    padding: 10px;
-    border-bottom: 1px solid rgba(0,255,255,0.3);
-}
-
-.leaderboard tr:hover,
-.playerRankSection tr:hover {
-    background: rgba(0,255,255,0.15);
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-#view-classement {
-    max-width: 100%;
-    overflow-x: auto;
-    padding: 10px;
-}
-
-
-/* ============================================================
-   PAGINATION
-   ============================================================ */
-
-.pagination button {
-    background: #111;
-    color: cyan;
-    border: 2px solid cyan;
-    padding: 6px 12px;
-    font-size: 1.1em;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.pagination button:hover:not([disabled]) {
-    background: cyan;
-    color: black;
-}
-
-.pagination button[disabled] {
-    background: #333;
-    color: #666;
-    border-color: #666;
-    cursor: not-allowed;
-}
-
-.pagination {
-    margin-top: 25px;
-    text-align: center;
-}
-
-
-/* ============================================================
-   TABLEAU CLASSEMENT – VERSION PC LARGE
-   ============================================================ */
-
-#classementBody table,
-#playerRankBody table,
-table {
-    width: 80%;
-    margin: 0 auto;
-    max-width: 900px;
-    border-collapse: collapse;
-    font-size: 1.1rem;
-}
-
-table th, table td {
-    padding: 10px 15px;
-}
-
-#view-classement .lobby-outer-border {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 30px;
-}
-
-#view-classement h1.title,
-#view-classement h2.title {
-    position: relative;
-    top: -40px;
-    margin-bottom: -20px;
-}
-
-
-/* ============================================================
-   TABLEAUX CLASSEMENT – UNIFORMISATION
-   ============================================================ */
-
-.table-classement {
-    width: 70%;
-    max-width: 900px;
-    min-width: 500px;
-    margin: 0 auto;
-}
-
-.table-classement table {
-    width: 100%;
-    border-collapse: collapse;
+/* Anciens containers - alias vers nouveaux */
+.login-container,
+.register-container {
     background: rgba(0, 255, 255, 0.05);
-    border: 1px solid cyan;
-    color: cyan;
+    border: 3px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-xl) 50px;
+    width: 400px;
+    max-width: 90vw;
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
 }
 
-.table-classement th,
-.table-classement td {
-    padding: 12px 15px;
+.login-title,
+.register-title {
+    font-size: 2em;
+    font-family: fantasy;
+    color: var(--color-primary);
     text-align: center;
-    border-bottom: 1px solid rgba(0,255,255,0.3);
+    margin: 0 0 30px 0;
 }
 
-.table-classement tr:hover {
-    background: rgba(0, 255, 255, 0.15);
+.register-link {
+    text-align: center;
+    margin-top: 25px;
+    color: rgba(0, 255, 255, 0.7);
+    font-size: 0.95em;
+}
+
+.register-link a {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.3s;
+}
+
+.register-link a:hover {
+    color: #fff;
+    text-decoration: underline;
 }
 
 
 /* ============================================================
-   RESPONSIVE – TABLES (MOBILE)
+   RESPONSIVE
    ============================================================ */
 
 @media (max-width: 768px) {
-    table {
+    .page-title {
+        font-size: 2.5em;
+    }
+
+    .title {
+        font-size: 2em;
+    }
+
+    .app-container,
+    .form-container,
+    .content-container,
+    .list-container {
+        width: 95vw;
+        padding: var(--spacing-lg);
+    }
+
+    .btn-group {
+        flex-direction: column;
+    }
+
+    .btn-group .btn-secondary {
         width: 100%;
-        max-width: 100%;
     }
 
     table thead {
@@ -397,9 +495,9 @@ table th, table td {
         display: block;
         margin-bottom: 12px;
         padding: 10px;
-        background: rgba(0,255,255,0.05);
-        border: 1px solid cyan;
-        border-radius: 6px;
+        background: rgba(0, 255, 255, 0.05);
+        border: 1px solid var(--color-border);
+        border-radius: var(--border-radius-sm);
     }
 
     table td {
@@ -407,90 +505,23 @@ table th, table td {
         justify-content: space-between;
         font-size: 1rem;
         padding: 6px 0;
+        border-bottom: none;
     }
 
     table td::before {
         content: attr(data-label);
         font-weight: bold;
-        color: cyan;
-    }
-
-    .table-classement {
-        width: 95%;
-        min-width: auto;
+        color: var(--color-primary);
     }
 }
 
-
-/* ============================================================
-   RESPONSIVE – GLOBAL (1000px)
-   ============================================================ */
-
-@media (max-width: 1000px) {
-
-    .title {
-        font-size: 3em;
+@media (max-width: 480px) {
+    .page-title {
+        font-size: 2em;
     }
 
-    .subtitle {
-        font-size: 1.6em;
+    .login-container,
+    .register-container {
+        padding: 25px 20px;
     }
-
-    .lobby-outer-border {
-        width: 90vw;
-        height: auto;
-        padding: 20px 10px;
-        border-radius: 20px;
-    }
-
-    .lobby-inner-border {
-        width: 100%;
-        max-width: 500px;
-        height: auto;
-        padding: 20px 25px;
-        border-radius: 16px;
-    }
-
-    .players-list {
-        grid-template-columns: 1fr;
-        max-width: 260px;
-    }
-
-    .players-list li {
-        font-size: 0.9em;
-        padding: 6px 10px;
-    }
-
-    .lobby-status {
-        font-size: 1em;
-        text-align: center;
-    }
-}
-
-
-/* ============================================================
-   RESPONSIVE – SMALL DEVICES (600px)
-   ============================================================ */
-
-@media (max-width: 600px) {
-
-    .title {
-        font-size: 2.4em;
-    }
-
-    .subtitle {
-        font-size: 1.4em;
-    }
-
-    .lobby-outer-border {
-        width: 95vw;
-        border-radius: 16px;
-    }
-
-    .lobby-inner-border {
-        padding: 15px 15px;
-    }
-}
-canvas { 
-    border: 5px solid #333;
 }

@@ -11,110 +11,112 @@
 
     <!-- LOGIN -->
     <div id="view-login" class="view active">
-        <div class="lobby-outer-border">
-            <h1 class="title">TRON GAME</h1>
-            <h2 class="title">Connexion</h2>
+        <h1 class="title page-title">TRON GAME</h1>
+        <div class="login-container">
+            <h2 class="login-title">Connexion</h2>
 
-            <div class="form-container">
-                <label for="pseudoInput">Pseudo :</label>
-                <input id="pseudoInput" type="text" class="input-field">
+            <div class="form-group">
+                <label for="pseudoInput" class="form-label">Pseudo</label>
+                <input id="pseudoInput" type="text" class="form-input" placeholder="Entrez votre pseudo">
+            </div>
 
-                <br><br>
+            <div class="form-group">
+                <label for="passwordInput" class="form-label">Mot de passe</label>
+                <input id="passwordInput" type="password" class="form-input" placeholder="Entrez votre mot de passe">
+            </div>
 
-                <label for="passwordInput">Mot de passe :</label>
-                <input id="passwordInput" type="password" class="input-field">
+            <button id="loginBtn" class="btn-primary">Connexion</button>
 
-                <br><br>
+            <p id="loginMessage" class="message"></p>
 
-                <div class="button-group">
-                    <button id="loginBtn" class="btn play-btn">Connexion</button>
-                    <button id="registerBtn" class="btn leaderboard-btn">S'inscrire</button>
-                </div>
-
-                <p id="loginMessage" class="message"></p>
+            <div class="register-link">
+                Vous n'avez pas encore de compte ? <a href="#" id="registerLink">Inscrivez-vous</a>
             </div>
         </div>
     </div>
 
     <!-- REGISTER -->
     <div id="view-register" class="view hidden">
-        <div class="lobby-outer-border">
-            <h1 class="title">TRON GAME</h1>
-            <h2 class="title">Inscription</h2>
+        <h1 class="title page-title">TRON GAME</h1>
+        <div class="register-container">
+            <h2 class="register-title">Inscription</h2>
 
-            <div class="form-container">
-                <label for="regPseudoInput">Pseudo :</label>
-                <input id="regPseudoInput" type="text" class="input-field">
+            <div class="form-group">
+                <label for="regPseudoInput" class="form-label">Pseudo</label>
+                <input id="regPseudoInput" type="text" class="form-input" placeholder="Choisissez un pseudo">
+            </div>
 
-                <br><br>
+            <div class="form-group">
+                <label for="regPasswordInput" class="form-label">Mot de passe</label>
+                <input id="regPasswordInput" type="password" class="form-input"
+                    placeholder="Choisissez un mot de passe">
+            </div>
 
-                <label for="regPasswordInput">Mot de passe :</label>
-                <input id="regPasswordInput" type="password" class="input-field">
+            <div class="form-group">
+                <label for="regConfirmInput" class="form-label">Confirmer le mot de passe</label>
+                <input id="regConfirmInput" type="password" class="form-input"
+                    placeholder="Confirmez votre mot de passe">
+            </div>
 
-                <br><br>
+            <button id="confirmRegisterBtn" class="btn-primary">S'inscrire</button>
 
-                <label for="regConfirmInput">Confirmer le mot de passe :</label>
-                <input id="regConfirmInput" type="password" class="input-field">
+            <p id="registerMessage" class="message"></p>
 
-                <br><br>
-
-                <div class="button-group">
-                    <button id="confirmRegisterBtn" class="btn play-btn">S'inscrire</button>
-                    <button id="backToLoginBtn" class="btn leaderboard-btn">Retour</button>
-                </div>
-
-                <p id="registerMessage" class="message"></p>
+            <div class="register-link">
+                Vous avez déjà un compte ? <a href="#" id="backToLoginLink">Connectez-vous</a>
             </div>
         </div>
     </div>
 
     <!-- ACCUEIL -->
     <div id="view-accueil" class="view hidden">
-        <div class="lobby-outer-border">
-            <h1 class="title">TRON GAME</h1>
+        <h1 class="page-title">TRON GAME</h1>
+        <div class="app-container content-container">
+            <h2 class="title" style="text-align: center;">Bienvenue <span id="playerNameDisplay"></span></h2>
 
-            <div class="welcome-line">
-                <h2 class="title">Bienvenue</h2>
-                <h2 class="title" id="playerNameDisplay"></h2>
-            </div>
-
-            <div class="menu">
-                <button id="btnJouer" class="btn play-btn">Jouer</button>
-                <button id="btnVoirClassement" class="btn leaderboard-btn">Voir le classement</button>
+            <div class="btn-group">
+                <button id="btnJouer" class="btn-secondary">Jouer</button>
+                <button id="btnVoirClassement" class="btn-secondary">Voir le classement</button>
             </div>
         </div>
     </div>
 
     <!-- CHOIX MODE DE JEU -->
     <div id="view-start" class="view hidden">
-        <div class="lobby-outer-border">
-            <h1 class="title">TRON GAME</h1>
-            <h2 class="title">Choisir un mode de jeu</h2>
+        <h1 class="page-title">TRON GAME</h1>
+        <div class="app-container content-container">
+            <h2 class="title" style="text-align: center;">Choisir un mode de jeu</h2>
 
-            <div class="menu">
-                <button id="startSoloBtn" class="btn play-btn">Solo</button>
-                <button id="start2PlayersBtn" class="btn play-btn">2 joueurs</button>
-                <button id="start4PlayersBtn" class="btn play-btn">4 joueurs</button>
+            <div class="btn-group">
+                <button id="startSoloBtn" class="btn-secondary">Solo</button>
+                <button id="start2PlayersBtn" class="btn-secondary">2 joueurs</button>
+                <button id="start4PlayersBtn" class="btn-secondary">4 joueurs</button>
             </div>
         </div>
     </div>
 
     <!-- SALLE D'ATTENTE -->
     <div id="view-lobby" class="view hidden">
-        <div class="lobby-outer-border">
-            <h1 class="title lobby-title">TRON GAME</h1>
-            <div class="lobby-inner-border">
-                <h2 class="title">Salle d'attente</h2>
-
-                <p id="lobby-info" class="lobby-info">
-                    Joueurs connectés :
-                </p>
-
-                <ul id="players-list" class="players-list"></ul>
-
-                <p id="lobby-status" class="lobby-status">
-                    En attente de joueurs...
-                </p>
+        <h1 class="page-title">TRON GAME</h1>
+        <div class="app-container content-container">
+            <div class="lobby-waiting">
+                <p class="lobby-text">Recherche d'adversaire en cours</p>
+                <div class="lobby-dots">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+                        <circle fill="cyan" stroke="cyan" stroke-width="15" r="15" cx="40" cy="65">
+                            <animate attributeName="cy" calcMode="spline" dur="2" values="65;135;65;"
+                                keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="-.4"></animate>
+                        </circle>
+                        <circle fill="cyan" stroke="cyan" stroke-width="15" r="15" cx="100" cy="65">
+                            <animate attributeName="cy" calcMode="spline" dur="2" values="65;135;65;"
+                                keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="-.2"></animate>
+                        </circle>
+                        <circle fill="cyan" stroke="cyan" stroke-width="15" r="15" cx="160" cy="65">
+                            <animate attributeName="cy" calcMode="spline" dur="2" values="65;135;65;"
+                                keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="0"></animate>
+                        </circle>
+                    </svg>
+                </div>
             </div>
         </div>
     </div>
@@ -136,42 +138,47 @@
 
     <!-- PAGE CLASSEMENT -->
     <div id="view-classement" class="view hidden">
-        <div class="lobby-outer-border">
-            <h1 class="title">TRON GAME</h1>
-            <h2 class="title">CLASSEMENT</h2>
+        <h1 class="page-title">TRON GAME</h1>
+        <div class="app-container list-container">
+            <h2 class="title" style="text-align: center;">CLASSEMENT</h2>
 
-            <button id="btnRetourAccueil" class="btn">← Retour à l'accueil</button>
+            <button id="btnRetourAccueil" class="btn-secondary" style="width: auto; margin-bottom: 20px;">← Retour à
+                l'accueil</button>
 
             <!-- Tableau rang du joueur connecté -->
-            <div id="playerRank" class="playerRankSection table-classement">
-                <h3 class="title">Votre Rang</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Rang</th>
-                            <th>Joueur</th>
-                            <th>Score</th>
-                            <th>Winrate</th>
-                        </tr>
-                    </thead>
-                    <tbody id="playerRankBody"></tbody>
-                </table>
+            <div id="playerRank" class="card">
+                <h3 class="title" style="margin-bottom: 15px;">Votre Rang</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rang</th>
+                                <th>Joueur</th>
+                                <th>Score</th>
+                                <th>Winrate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="playerRankBody"></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Tableau classement global -->
-            <div class="leaderboard table-classement">
-                <h3 class="title">Classement des joueurs</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Rang</th>
-                            <th>Joueur</th>
-                            <th>Score</th>
-                            <th>Winrate</th>
-                        </tr>
-                    </thead>
-                    <tbody id="classementBody"></tbody>
-                </table>
+            <div class="card">
+                <h3 class="title" style="margin-bottom: 15px;">Classement des joueurs</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rang</th>
+                                <th>Joueur</th>
+                                <th>Score</th>
+                                <th>Winrate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="classementBody"></tbody>
+                    </table>
+                </div>
                 <!-- Gestion des pages -->
                 <div id="paginationControls" class="pagination"></div>
             </div>

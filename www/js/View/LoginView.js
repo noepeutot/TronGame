@@ -7,7 +7,6 @@ export default class LoginView {
         this.pseudoInput = document.getElementById('pseudoInput');
         this.passwordInput = document.getElementById('passwordInput');
         this.loginBtn = document.getElementById('loginBtn');
-        this.registerBtn = document.getElementById('registerBtn');
         this.messageElement = document.getElementById('loginMessage');
     }
 
@@ -76,11 +75,15 @@ export default class LoginView {
     }
 
     /**
-     * Définit le gestionnaire d'événement pour le clic sur le bouton "S'inscrire".
+     * Définit le gestionnaire d'événement pour le clic sur le lien "S'inscrire".
      * @param {Function} callback Fonction à appeler lors du clic
      */
     onRegisterClick(callback) {
-        this.registerBtn.addEventListener('click', callback);
+        const registerLink = document.getElementById('registerLink');
+        registerLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            callback();
+        });
     }
 
     /**

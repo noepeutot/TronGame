@@ -26,7 +26,7 @@ export default class StartController {
     this.hide();
     // Rejoindre la file d'attente avec le mode de jeu
     if (this.appController.ws && this.appController.ws.readyState === WebSocket.OPEN) {
-      console.log(`Envoi de JOIN_QUEUE avec le mode: ${gameMode}`);
+      console.log('Envoi de JOIN_QUEUE avec le mode: ' + gameMode);
       this.appController.ws.send(JSON.stringify({
         type: 'JOIN_QUEUE',
         gameMode: gameMode

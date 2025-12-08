@@ -14,7 +14,27 @@ async function createPlayer(pseudo, password) {
     return {
       type: "REGISTER_ERROR",
       data: {
-        message: "Pseudo déjà existant."
+        message: "Ce pseudo est déjà utilisé."
+      }
+    };
+  }
+
+  // Vérifier que le pseudo dépasse 4 caractères
+  if (pseudo.length < 4) {
+    return {
+      type: "REGISTER_ERROR",
+      data: {
+        message: "Le pseudo doit contenir au moins 4 caractères."
+      }
+    };
+  }
+
+  // Vérifier que le mot de passe dépasse 4 caractères
+  if (password.length < 4) {
+    return {
+      type: "REGISTER_ERROR",
+      data: {
+        message: "Le mot de passe doit contenir au moins 4 caractères."
       }
     };
   }
@@ -32,7 +52,7 @@ async function createPlayer(pseudo, password) {
   return {
     type: "REGISTER_SUCCESS",
     data: {
-      message: `Joueur ${pseudo} créé.`
+      message: 'Joueur ' + pseudo + ' créé.'
     }
   };
 }

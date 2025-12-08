@@ -8,7 +8,6 @@ export default class RegisterView {
         this.passwordInput = document.getElementById('regPasswordInput');
         this.confirmInput = document.getElementById('regConfirmInput');
         this.confirmBtn = document.getElementById('confirmRegisterBtn');
-        this.backBtn = document.getElementById('backToLoginBtn');
         this.messageElement = document.getElementById('registerMessage');
     }
 
@@ -85,11 +84,15 @@ export default class RegisterView {
     }
 
     /**
-     * Définit le gestionnaire d'événement pour le clic sur le bouton "Retour".
+     * Définit le gestionnaire d'événement pour le clic sur le lien "Retour".
      * @param {Function} callback Fonction à appeler lors du clic
      */
     onBackToLoginClick(callback) {
-        this.backBtn.addEventListener('click', callback);
+        const backToLoginLink = document.getElementById('backToLoginLink');
+        backToLoginLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            callback();
+        });
     }
 
     /**
