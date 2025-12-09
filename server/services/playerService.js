@@ -5,6 +5,9 @@
 const bcrypt = require("bcrypt");
 const Player = require("../models/player.js");
 
+/** Modes de jeu valides pour le leaderboard */
+const VALID_GAME_MODES = ["SOLO", "TWO_PLAYERS", "FOUR_PLAYERS"];
+
 /**
  * Crée un nouveau joueur dans la base de données.
  * @param {string} pseudo - Pseudo du joueur
@@ -33,7 +36,7 @@ async function createPlayer(pseudo, password) {
   // Hash du mot de passe (bcrypt, 10 rounds)
   const hashed = await bcrypt.hash(password, 10);
 
-  // Création du joueur en BD
+  // Création du joueur en BD (stats initialisées par défaut via le schéma)
   await Player.create({ pseudo, pseudo_lower: pseudoLower, password: hashed });
 
   return { type: "REGISTER_SUCCESS", data: { message: `Joueur ${pseudo} créé.` } };
@@ -68,42 +71,72 @@ async function checkLogin(pseudo, password) {
 }
 
 /**
- * Récupère le classement de tous les joueurs.
+ * Récupère le classement des joueurs pour un mode de jeu spécifique.
  * Trié par score total décroissant.
- * @returns {Promise<Object>} Résultat {type, data: {players}}
+ * @param {string} [gameMode="FOUR_PLAYERS"] - Mode de jeu à filtrer
+ * @returns {Promise<Object>} Résultat {type, data: {players, gameMode}}
  */
-async function getLeaderboard() {
-  // Récupérer tous les joueurs triés par score
-  let players = await Player.find({}, { pseudo: 1, stats: 1, _id: 0 })
-    .sort({ "stats.score_total": -1 });
+async function getLeaderboard(gameMode = "FOUR_PLAYERS") {
+  // Valider le mode de jeu
+  if (!VALID_GAME_MODES.includes(gameMode)) {
+    gameMode = "FOUR_PLAYERS";
+  }
 
-  // Formater les données (rang, winrate)
+  // Chemin vers les stats du mode demandé
+  const statsPath = `stats.${gameMode}`;
+
+  // Récupérer tous les joueurs triés par score du mode
+  let players = await Player.find({}, { pseudo: 1, stats: 1, _id: 0 })
+    .sort({ [`${statsPath}.score_total`]: -1 });
+
+  // Formater les données (rang, winrate) pour le mode spécifique
   players = players.map((player, index) => {
-    const played = player.stats.games_played;
-    const won = player.stats.games_won;
+    const modeStats = player.stats?.[gameMode] || { games_played: 0, games_won: 0, score_total: 0 };
+    const played = modeStats.games_played || 0;
+    const won = modeStats.games_won || 0;
     const winrate = played > 0 ? Math.round((won / played) * 100) : 0;
 
-    return { rank: index + 1, pseudo: player.pseudo, score: player.stats.score_total, winrate };
+    return {
+      rank: index + 1,
+      pseudo: player.pseudo,
+      score: modeStats.score_total || 0,
+      winrate
+    };
   });
 
-  return { type: "LEADERBOARD_SUCCESS", data: { players } };
+  return { type: "LEADERBOARD_SUCCESS", data: { players, gameMode } };
 }
 
 /**
- * Récupère le rang d'un joueur spécifique.
+ * Récupère le rang d'un joueur spécifique pour un mode de jeu.
  * @param {string} pseudo - Pseudo du joueur
+ * @param {string} [gameMode="FOUR_PLAYERS"] - Mode de jeu à filtrer
  * @returns {Promise<Object>} Résultat {type, data}
  */
-async function getPlayerRank(pseudo) {
+async function getPlayerRank(pseudo, gameMode = "FOUR_PLAYERS") {
+  // Valider le mode de jeu
+  if (!VALID_GAME_MODES.includes(gameMode)) {
+    gameMode = "FOUR_PLAYERS";
+  }
+
+  // Chemin vers les stats du mode demandé
+  const statsPath = `stats.${gameMode}`;
+
   let players = await Player.find({}, { pseudo: 1, stats: 1, _id: 0 })
-    .sort({ "stats.score_total": -1 });
+    .sort({ [`${statsPath}.score_total`]: -1 });
 
   players = players.map((player, index) => {
-    const played = player.stats.games_played;
-    const won = player.stats.games_won;
+    const modeStats = player.stats?.[gameMode] || { games_played: 0, games_won: 0, score_total: 0 };
+    const played = modeStats.games_played || 0;
+    const won = modeStats.games_won || 0;
     const winrate = played > 0 ? Math.round((won / played) * 100) : 0;
 
-    return { rank: index + 1, pseudo: player.pseudo, score: player.stats.score_total, winrate };
+    return {
+      rank: index + 1,
+      pseudo: player.pseudo,
+      score: modeStats.score_total || 0,
+      winrate
+    };
   });
 
   const playerData = players.find(p => p.pseudo === pseudo);
@@ -111,7 +144,7 @@ async function getPlayerRank(pseudo) {
     return { type: "PLAYER_RANK_ERROR", data: { message: "Joueur introuvable." } };
   }
 
-  return { type: "PLAYER_RANK_SUCCESS", data: playerData };
+  return { type: "PLAYER_RANK_SUCCESS", data: { ...playerData, gameMode } };
 }
 
 module.exports = { createPlayer, checkLogin, getLeaderboard, getPlayerRank };

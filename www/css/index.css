@@ -232,6 +232,29 @@ h3.title {
     min-width: 150px;
 }
 
+/* Boutons de mode (toggle) */
+.btn-mode {
+    padding: 10px 20px;
+    background: transparent;
+    color: var(--color-primary);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--border-radius-sm);
+    font-size: 1em;
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s, transform 0.2s;
+}
+
+.btn-mode:hover {
+    background: rgba(0, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+.btn-mode.active {
+    background: var(--color-primary);
+    color: var(--color-bg);
+    font-weight: bold;
+}
+
 
 /* ============================================================
    MESSAGES & LIENS

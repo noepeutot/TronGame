@@ -135,6 +135,16 @@
             <button id="btnRetourAccueil" class="btn-secondary" style="width: auto; margin-bottom: 20px;">← Retour à
                 l'accueil</button>
 
+            <!-- Sélecteur de mode de jeu -->
+            <div class="card" style="margin-bottom: 20px;">
+                <p class="form-label" style="margin-bottom: 10px;">Mode de jeu :</p>
+                <div class="btn-group" id="leaderboardModeButtons">
+                    <button id="modeSoloBtn" class="btn-mode" data-mode="SOLO">Solo</button>
+                    <button id="mode2PlayersBtn" class="btn-mode" data-mode="TWO_PLAYERS">2 joueurs</button>
+                    <button id="mode4PlayersBtn" class="btn-mode active" data-mode="FOUR_PLAYERS">4 joueurs</button>
+                </div>
+            </div>
+
             <!-- Tableau rang du joueur connecté -->
             <div id="playerRank" class="card">
                 <h3 class="title" style="margin-bottom: 15px;">Votre Rang</h3>

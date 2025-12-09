@@ -124,11 +124,13 @@ export default class Game {
             player.move();
         }
 
-        // Calcul du score du joueur local (temps survie + kills * 100)
+        // Calcul du score du joueur local
+        // Formule : (Temps survie × 10) + (Kills × 100)
+        // Note: le bonus gagnant (+200) est ajouté par le serveur à la fin
         const localPlayer = this.getLocalPlayer();
         if (localPlayer?.alive && this.startTime) {
             const survivalTime = Math.floor((Date.now() - this.startTime) / 1000);
-            localPlayer.score = survivalTime + (localPlayer.kills * 100);
+            localPlayer.score = (survivalTime * 10) + (localPlayer.kills * 100);
         }
     }
 

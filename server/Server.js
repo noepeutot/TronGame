@@ -51,7 +51,8 @@ wsServer.on('request', function (request) {
 
                 // === CLASSEMENT ===
                 case "LEADERBOARD":
-                    connection.sendUTF(JSON.stringify(await getLeaderboard()));
+                    // Récupérer le leaderboard pour le mode demandé (défaut: FOUR_PLAYERS)
+                    connection.sendUTF(JSON.stringify(await getLeaderboard(data.gameMode)));
                     break;
 
                 // === FILE D'ATTENTE ===

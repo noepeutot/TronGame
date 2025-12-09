@@ -3,7 +3,10 @@
 // Imports
 const mongoose = require("mongoose");
 
-// Sub-document schema for players in a game
+/**
+ * Schéma des joueurs dans une partie.
+ * Stocke les performances de chaque participant.
+ */
 const gamePlayerSchema = new mongoose.Schema(
   {
     player: {
@@ -11,22 +14,31 @@ const gamePlayerSchema = new mongoose.Schema(
       ref: "Player",
       required: true
     },
-    score: { type: Number, default: 0 },
-    winner: { type: Boolean, default: false }
+    score: { type: Number, default: 0 },      // Score obtenu dans la partie
+    winner: { type: Boolean, default: false } // A gagné la partie ?
   },
-  { _id: false } // No separate _id for sub-documents
+  { _id: false } // Pas d'_id pour les sous-documents
 );
 
-// Main game schema
+/**
+ * Schéma principal d'une partie.
+ * Contient le mode de jeu, la date et les joueurs participants.
+ */
 const gameSchema = new mongoose.Schema({
-  date: { type: Date, default: Date.now }, // Game date
-  nb_players: Number,
-  players: [gamePlayerSchema]
+  date: { type: Date, default: Date.now },     // Date de la partie
+  gameMode: {
+    type: String,
+    enum: ["SOLO", "TWO_PLAYERS", "FOUR_PLAYERS"],
+    required: true
+  },
+  nb_players: Number,                          // Nombre de joueurs
+  players: [gamePlayerSchema]                  // Liste des joueurs
 });
 
-// Indexes
-gameSchema.index({ date: -1 });
-gameSchema.index({ "players.player": 1 }); // For querying games by player
+// Index pour les requêtes courantes
+gameSchema.index({ date: -1 });                    // Tri chronologique
+gameSchema.index({ gameMode: 1, date: -1 });       // Filtrage par mode
+gameSchema.index({ "players.player": 1 });         // Recherche par joueur
 
 // Export the Game model
 module.exports = mongoose.model("Game", gameSchema);

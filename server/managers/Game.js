@@ -1,4 +1,5 @@
 const Player = require("./Player.js");
+const { addGame } = require("../services/gameService.js");
 
 /**
  * Représente une partie de Tron.
@@ -202,20 +203,63 @@ class Game {
 
   /**
    * Termine la partie, calcule le classement et notifie les joueurs.
+   * Le gagnant est le dernier survivant (ou le meilleur score en solo).
+   * Sauvegarde automatiquement la partie en base de données.
    */
-  endGame() {
+  async endGame() {
     this.state = "FINISHED";
     this.endTime = Date.now();
 
     // Arrêter la boucle de jeu
     if (this.tickInterval) clearInterval(this.tickInterval);
 
-    // Classement par score décroissant
-    const ranking = [...this.players].sort((a, b) => b.score - a.score);
-    if (ranking.length > 0) ranking[0].winner = true;
+    // Recalculer les scores finaux pour TOUS les joueurs
+    // Formule : (Temps survie × 10) + (Kills × 100) + (Bonus gagnant × 200)
+    const POINTS_PER_SECOND = 10;
+    const POINTS_PER_KILL = 100;
+    const WINNER_BONUS = 200;
 
-    console.log(`[Game ${this.gameId}] Terminée. Gagnant: ${ranking[0]?.pseudo}`);
+    // Déterminer le gagnant : le dernier survivant
+    const lastSurvivor = this.players.find(p => p.alive);
+    if (lastSurvivor) {
+      lastSurvivor.winner = true;
+    }
+
+    // Calculer les scores finaux
+    this.players.forEach(p => {
+      // Temps de survie : jusqu'à la mort ou fin de partie
+      const survivalEnd = p.alive ? this.endTime : (p.deathTime || this.endTime);
+      const survivalTime = Math.floor((survivalEnd - this.startTime) / 1000);
+
+      // Score = survie + kills + bonus gagnant
+      p.score = (survivalTime * POINTS_PER_SECOND)
+        + (p.kills * POINTS_PER_KILL)
+        + (p.winner ? WINNER_BONUS : 0);
+    });
+
+    // Classement : survivants d'abord, puis par score décroissant
+    const ranking = [...this.players].sort((a, b) => {
+      // Les survivants en premier
+      if (a.alive !== b.alive) return b.alive - a.alive;
+      // Puis par score décroissant
+      return b.score - a.score;
+    });
+
+    console.log(`[Game ${this.gameId}] Terminée. Gagnant: ${lastSurvivor?.pseudo || 'aucun'}`);
     this.broadcastGameEnd(ranking);
+
+    // Sauvegarder la partie en base de données
+    try {
+      const playersData = ranking.map(p => ({
+        pseudo: p.pseudo,
+        score: p.score,
+        winner: p.winner || false
+      }));
+      await addGame(playersData, this.gameMode);
+      console.log(`[Game ${this.gameId}] Sauvegardée en BD (mode: ${this.gameMode})`);
+    } catch (error) {
+      console.error(`[Game ${this.gameId}] Erreur sauvegarde BD:`, error.message);
+    }
   }
 
   // ========== MÉTHODES DE BROADCAST ==========

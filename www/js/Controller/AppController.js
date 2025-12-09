@@ -103,7 +103,8 @@ export default class AppController {
 
             // Leaderboard
             case "LEADERBOARD_SUCCESS":
-                this.leaderboardController.updateLeaderboard(msg.data.players);
+                // Passer le gameMode reçu au contrôleur
+                this.leaderboardController.updateLeaderboard(msg.data.players, msg.data.gameMode);
                 break;
 
             // Messages de jeu (TURN, COLLISION, GAME_END)
@@ -144,9 +145,22 @@ export default class AppController {
         this.leaderboardController.displayLeaderboard();
     }
 
+    /**
+     * Gère le clic sur le bouton classement.
+     * Demande le leaderboard pour le mode par défaut.
+     */
     handleLeaderboardClick() {
-        this.sendMessage({ type: "LEADERBOARD" });
+        const mode = this.leaderboardController.getSelectedMode();
+        this.requestLeaderboard(mode);
         this.showLeaderboard();
+    }
+
+    /**
+     * Demande le leaderboard pour un mode de jeu spécifique.
+     * @param {string} gameMode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
+     */
+    requestLeaderboard(gameMode) {
+        this.sendMessage({ type: "LEADERBOARD", gameMode });
     }
 
     /**

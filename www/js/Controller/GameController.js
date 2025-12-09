@@ -147,6 +147,9 @@ export default class GameController {
             case "GAME_END":
                 // Fin de partie
                 this.stop();
+
+                // TODO : Afficher le gagnant et le classement
+                console.log(msg.data); // A supprimer
                 break;
         }
     }

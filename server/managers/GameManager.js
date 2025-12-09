@@ -156,8 +156,9 @@ class GameManager {
 
   /**
    * Récupère les données d'une partie pour sauvegarde en BD.
+   * Inclut le gameMode pour les statistiques par mode.
    * @param {string} gameId - ID de la partie
-   * @returns {Object|null} Données pour MongoDB
+   * @returns {Object|null} Données pour MongoDB {players, duration, gameMode}
    */
   getGameDataForDB(gameId) {
     const game = this.games.get(gameId);
@@ -165,6 +166,7 @@ class GameManager {
 
     const sortedPlayers = [...game.players].sort((a, b) => b.score - a.score);
     return {
+      gameMode: game.gameMode,
       players: sortedPlayers.map(p => ({
         pseudo: p.pseudo,
         score: p.score,

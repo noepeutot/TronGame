@@ -2,7 +2,7 @@ import LeaderboardView from '../View/LeaderboardView.js';
 
 /**
  * Contrôleur pour la gestion du classement des joueurs.
- * Gère l'affichage paginé du leaderboard.
+ * Gère l'affichage paginé du leaderboard avec filtrage par mode de jeu.
  */
 export default class LeaderboardController {
     /**
@@ -14,6 +14,7 @@ export default class LeaderboardController {
         this.leaderboard = [];
         this.currentPage = 1;
         this.rowsPerPage = 10;
+        this.currentMode = 'FOUR_PLAYERS';  // Mode par défaut
         this.setupEventHandlers();
     }
 
@@ -22,6 +23,20 @@ export default class LeaderboardController {
      */
     setupEventHandlers() {
         this.view.onBackClick(() => this.appController.showHome());
+
+        // Gestionnaire du changement de mode
+        this.view.onModeChange((mode) => this.handleModeChange(mode));
+    }
+
+    /**
+     * Gère le changement de mode de jeu.
+     * Demande le leaderboard pour le nouveau mode.
+     * @param {string} mode - Nouveau mode sélectionné
+     */
+    handleModeChange(mode) {
+        this.currentMode = mode;
+        this.currentPage = 1;  // Réinitialiser à la première page
+        this.appController.requestLeaderboard(mode);
     }
 
     /**
@@ -39,11 +54,21 @@ export default class LeaderboardController {
     }
 
     /**
+     * Récupère le mode de jeu actuellement sélectionné.
+     * @returns {string} Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
+     */
+    getSelectedMode() {
+        return this.view.getSelectedMode() || this.currentMode;
+    }
+
+    /**
      * Met à jour les données du classement depuis le serveur.
      * @param {Array} leaderboardData - Données du classement
+     * @param {string} [gameMode] - Mode de jeu reçu
      */
-    updateLeaderboard(leaderboardData) {
+    updateLeaderboard(leaderboardData, gameMode) {
         this.leaderboard = leaderboardData;
+        if (gameMode) this.currentMode = gameMode;
         this.displayLeaderboard();
     }
 
