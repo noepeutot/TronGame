@@ -1,7 +1,12 @@
 /**
- * Classe responsable du rendu graphique du jeu Tron.
+ * Classe de rendu graphique du jeu Tron.
+ * Dessine les joueurs et leurs traces sur le canvas.
  */
 export default class Renderer {
+    /**
+     * @param {HTMLCanvasElement} canvas - Canvas de rendu
+     * @param {number} cellSize - Taille d'une cellule en pixels (10 par défaut)
+     */
     constructor(canvas, cellSize = 10) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
@@ -9,7 +14,7 @@ export default class Renderer {
     }
 
     /**
-     * Efface le contenu du canvas.
+     * Efface le canvas avec un fond noir.
      */
     clear() {
         this.ctx.fillStyle = 'black';
@@ -17,39 +22,32 @@ export default class Renderer {
     }
 
     /**
-     * Dessine un joueur sur le canvas.
-     * @param {Object} player Joueur à dessiner
+     * Dessine un joueur : sa trace complète + sa position actuelle (tête).
+     * @param {Object} player - Joueur à dessiner
      */
     drawPlayer(player) {
         const { ctx, cellSize } = this;
         ctx.fillStyle = player.color;
 
-        // trace du joueur
+        // Dessiner toute la trace (positions précédentes)
         for (const pos of player.trail) {
             ctx.fillRect(pos.x * cellSize, pos.y * cellSize, cellSize, cellSize);
         }
 
-        // tête du joueur
+        // Dessiner la tête (position actuelle)
         ctx.fillRect(player.x * cellSize, player.y * cellSize, cellSize, cellSize);
     }
 
     /**
-     * Met à jour l'affichage du score du joueur.
-     * @param {Object} player Joueur dont le score doit être mis à jour
-     */
-    updateScoreDisplay(player) {
-        const scoreElement = document.getElementById('score');
-        scoreElement.textContent = player.score;
-    }
-
-    /**
-     * Dessine l'état actuel du jeu sur le canvas.
-     * @param {Object} game État du jeu
+     * Dessine l'état complet du jeu.
+     * @param {Object} game - Instance du modèle Game
      */
     draw(game) {
-        this.clear();
+        this.clear();  // Effacer l'ancien frame
+
+        // Dessiner tous les joueurs
         for (const player of game.players) {
-            if (player.alive) this.drawPlayer(player);
+            this.drawPlayer(player);
         }
     }
 }

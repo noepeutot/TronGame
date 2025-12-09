@@ -3,52 +3,54 @@ import Renderer from '../View/Renderer.js';
 import PlayerController from './PlayerController.js';
 
 /**
- * Contrôleur principal pour la gestion du jeu Tron.
+ * Contrôleur du jeu Tron côté client.
+ * Gère la boucle de jeu, le rendu et les messages serveur.
+ * 
+ * Synchronisation : Le client a son propre timer pour la fluidité,
+ * mais attend les messages TURN du serveur pour appliquer les virages.
+ * Cela garantit que tous les clients et le serveur ont la même direction
+ * pour chaque joueur au même moment.
  */
 export default class GameController {
+    /**
+     * Crée le contrôleur de jeu.
+     * @param {Object} gameView - Vue du jeu (contient le canvas et les méthodes d'affichage)
+     * @param {WebSocket} websocket - Connexion WebSocket au serveur
+     */
     constructor(gameView, websocket) {
         this.gameView = gameView;
         this.ws = websocket;
-
-        // Modèles
-        this.game = null;
-        this.renderer = null;
-        this.playerController = null;
-
-        // État
+        this.game = null;               // Instance du modèle Game
+        this.renderer = null;           // Instance du Renderer
+        this.playerController = null;   // Gestion des inputs clavier
         this.playerName = sessionStorage.getItem('playerName') || 'Joueur';
-        this.isRunning = false;
-
-        // Timing pour synchroniser avec le serveur
-        this.tickRate = 200; // 200ms par défaut
-        this.lastUpdateTime = 0;
+        this.isRunning = false;         // État de la boucle de jeu
+        this.tickRate = 200;            // Intervalle entre ticks (ms)
+        this.lastUpdateTime = 0;        // Timestamp du dernier update
     }
 
     /**
-     * Initialise une partie à partir des données du serveur
+     * Initialise la partie avec les données reçues du serveur.
+     * Crée le modèle Game, configure le canvas et ajoute les joueurs.
+     * @param {Object} gameData - Données de la partie
+     * @param {number} gameData.gridSize - Taille de la grille
+     * @param {number} gameData.tickRate - Intervalle entre ticks (ms)
+     * @param {Array} gameData.players - Liste des joueurs
      */
     startFromServer(gameData) {
-        console.log("Démarrage de la partie", gameData);
-
-        // Récupérer le tickRate du serveur ou utiliser 200ms par défaut
         this.tickRate = gameData.tickRate || 200;
+        this.game = new Game(gameData.gridSize || 50);
 
-        // Créer le jeu
-        this.game = new Game(gameData.gridSize || 60, gameData.gridSize || 60);
-
-        // Ajuster la taille du canvas en fonction de la grille du serveur
-        const cellSize = 10; // Taille d'une cellule en pixels
-        const canvasSize = gameData.gridSize * cellSize;
-        this.gameView.canvas.width = canvasSize;
-        this.gameView.canvas.height = canvasSize;
-
+        // Configurer le canvas (10 pixels par cellule)
+        const cellSize = 10;
+        this.gameView.canvas.width = gameData.gridSize * cellSize;
+        this.gameView.canvas.height = gameData.gridSize * cellSize;
         this.renderer = new Renderer(this.gameView.canvas, cellSize);
 
-        // Trouver le joueur local
+        // Trouver et ajouter le joueur local
         const localPlayerData = gameData.players.find(p => p.pseudo === this.playerName);
 
         if (localPlayerData) {
-            // Ajouter le joueur local
             this.game.addLocalPlayer(
                 localPlayerData.pseudo,
                 localPlayerData.color,
@@ -57,135 +59,94 @@ export default class GameController {
                 localPlayerData.direction
             );
 
-            // Créer le contrôleur pour gérer les inputs
+            // Créer le contrôleur d'inputs pour le joueur local
+            // Note : Le PlayerController envoie CHANGE_DIRECTION au serveur,
+            // mais n'applique PAS le virage localement. On attend TURN du serveur.
             this.playerController = new PlayerController(
                 this.game.getLocalPlayer(),
                 this.ws,
-                this.tickRate // Passer le tickRate pour limiter la fréquence des changements
+                this.tickRate
             );
 
-            // Ajouter les autres joueurs
+            // Ajouter les joueurs distants (adversaires)
             gameData.players.forEach(p => {
                 if (p.pseudo !== this.playerName) {
-                    this.game.addRemotePlayer(
-                        p.pseudo,
-                        p.color,
-                        p.position.x,
-                        p.position.y,
-                        p.direction
-                    );
+                    this.game.addRemotePlayer(p.pseudo, p.color, p.position.x, p.position.y, p.direction);
                 }
             });
         }
-
-        // Ne pas démarrer immédiatement - attendre que AppController démarre après le countdown
-        // Le démarrage sera déclenché par AppController via start()
     }
 
     /**
-     * Démarre la boucle de jeu
+     * Démarre la boucle de jeu.
      */
     start() {
         this.game.start();
         this.isRunning = true;
-        this.lastUpdateTime = Date.now(); // Initialiser le temps
+        this.lastUpdateTime = Date.now();
         this.gameView.setPlayerName(this.playerName);
         this.gameLoop();
     }
 
     /**
-     * Arrête le jeu
+     * Arrête le jeu et nettoie les ressources.
      */
     stop() {
         this.isRunning = false;
         this.game.stop();
-
-        if (this.playerController) {
-            this.playerController.destroy();
-        }
+        if (this.playerController) this.playerController.destroy();
     }
 
     /**
-     * Boucle de jeu principale
+     * Boucle de jeu principale (appelée via requestAnimationFrame).
+     * - Update la logique au tickRate (200ms par défaut)
+     * - Rend le jeu à chaque frame pour la fluidité visuelle
      */
     gameLoop() {
         if (!this.isRunning) return;
 
-        const currentTime = Date.now();
+        const now = Date.now();
 
-        // Mettre à jour le jeu seulement si le tickRate est écoulé
-        if (currentTime - this.lastUpdateTime >= this.tickRate) {
+        // Update la logique de jeu seulement si le tickRate est écoulé
+        if (now - this.lastUpdateTime >= this.tickRate) {
             this.game.update();
-            this.lastUpdateTime = currentTime;
+            this.lastUpdateTime = now;
         }
 
-        // Toujours dessiner pour avoir unrendu fluide
+        // Rendu à chaque frame pour fluidité visuelle
         this.renderer.draw(this.game);
 
+        // Mise à jour du score affiché
         const localPlayer = this.game.getLocalPlayer();
-        if (localPlayer) {
-            this.gameView.updateScore(localPlayer.score);
-        }
+        if (localPlayer) this.gameView.updateScore(localPlayer.score);
 
+        // Boucle continue
         requestAnimationFrame(() => this.gameLoop());
     }
 
     /**
-     * Traite les messages du serveur liés au jeu
+     * Route les messages du serveur vers les handlers appropriés.
+     * @param {Object} msg - Message du serveur {type, data}
      */
     handleServerMessage(msg) {
-        console.log("GameController - Message reçu:", msg.type);
-
         switch (msg.type) {
             case "TURN":
-                // Un autre joueur change de direction
-                if (msg.data.pseudo !== this.playerName) {
-                    this.game.turnRemotePlayer(msg.data.pseudo, msg.data.direction);
-                }
+                // Le serveur confirme un virage - l'appliquer pour TOUS les joueurs
+                // (y compris le joueur local qui a envoyé la demande)
+                // C'est la clé de la synchronisation : tout le monde applique
+                // le virage au même moment (à la latence réseau près)
+                this.game.turnPlayer(msg.data.pseudo, msg.data.direction);
                 break;
 
             case "COLLISION":
-                // Un joueur est mort
-                const pseudo = msg.data.pseudo;
-                const target = this.game.players.find(p => p.pseudo === pseudo);
-
-                if (target) {
-                    // IMPORTANT: Marquer le joueur comme mort IMMÉDIATEMENT
-                    // pour empêcher game.update() de le faire bouger au prochain tick
-                    target.alive = false;
-
-                    if (pseudo === this.game.localPlayerPseudo) {
-                        target.die();
-                        console.log("Vous êtes mort!");
-                    } else {
-                        this.game.dieRemotePlayer(pseudo);
-                        console.log(target.pseudo + ' est mort');
-                    }
-
-                    // Afficher la raison
-                    const reasons = {
-                        "WALL": "collision avec un mur",
-                        "SELF": "collision avec sa propre trace",
-                        "DISCONNECT": "déconnexion"
-                    };
-                    console.log('→ ' + reasons[msg.data.byWho] || 'tué par ' + msg.data.byWho);
-                }
+                // Le serveur signale une collision (source de vérité)
+                const target = this.game.players.find(p => p.pseudo === msg.data.pseudo);
+                if (target) target.alive = false;
                 break;
 
             case "GAME_END":
-                // Partie terminée
-                console.log("Partie terminée!", msg.data.ranking);
+                // Fin de partie
                 this.stop();
-
-                // Afficher le classement
-                msg.data.ranking.forEach((player, index) => {
-                    const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : "";
-                    console.log(medal + ' ' + player.rank + '. ' + player.pseudo + ' - ' + player.score + ' points');
-                });
-                break;
-
-            default:
-                console.log("Message non géré par GameController:", msg.type);
                 break;
         }
     }

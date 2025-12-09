@@ -1,70 +1,57 @@
 /**
- * Contrôleur pour gérer les inputs du joueur local
+ * Contrôle des inputs clavier du joueur local.
+ * Limite les changements de direction à 1 par tick pour éviter le spam.
  */
 export default class PlayerController {
-    constructor(player, websocket, tickRate = 1000) {
+    // Mapping touches clavier -> directions
+    static KEY_MAPPINGS = {
+        'ARROWUP': 'UP', 'Z': 'UP',      // Flèche haut ou Z
+        'ARROWDOWN': 'DOWN', 'S': 'DOWN', // Flèche bas ou S
+        'ARROWLEFT': 'LEFT', 'Q': 'LEFT', // Flèche gauche ou Q
+        'ARROWRIGHT': 'RIGHT', 'D': 'RIGHT' // Flèche droite ou D
+    };
+
+    /**
+     * @param {Object} player - Joueur local à contrôler
+     * @param {WebSocket} websocket - Connexion au serveur
+     * @param {number} tickRate - Intervalle minimum entre changements (ms)
+     */
+    constructor(player, websocket, tickRate = 200) {
         this.player = player;
         this.ws = websocket;
-        this.tickRate = tickRate; // Intervalle minimum entre les changements de direction
-        this.lastDirectionChange = 0; // Timestamp du dernier changement
-        this.setupControls();
+        this.tickRate = tickRate;
+        this.lastChange = 0;  // Timestamp du dernier changement
+
+        // Bind du handler pour pouvoir le supprimer plus tard
+        this.keyHandler = (e) => this.handleKey(e.key);
+        document.addEventListener('keydown', this.keyHandler);
     }
 
-    setupControls() {
-        document.addEventListener('keydown', (event) => {
-            this.handleKeyPress(event.key);
-        });
-    }
+    /**
+     * Gère une touche pressée.
+     * Limite la fréquence des changements au tickRate.
+     * @param {string} key - Touche pressée
+     */
+    handleKey(key) {
+        const now = Date.now();
 
-    handleKeyPress(key) {
-        const currentTime = Date.now();
+        // Ignorer si changement trop rapide (anti-spam)
+        if (now - this.lastChange < this.tickRate) return;
 
-        // Vérifier si assez de temps s'est écoulé depuis le dernier changement
-        if (currentTime - this.lastDirectionChange < this.tickRate) {
-            return; // Ignorer le changement si trop rapide
-        }
+        // Convertir la touche en direction
+        const dir = PlayerController.KEY_MAPPINGS[key.toUpperCase()];
 
-        let newDirection = null;
-        key = key.toUpperCase();
-
-        switch (key) {
-            case 'ARROWUP':
-            case 'Z':
-                newDirection = 'UP';
-                break;
-            case 'ARROWDOWN':
-            case 'S':
-                newDirection = 'DOWN';
-                break;
-            case 'ARROWLEFT':
-            case 'Q':
-                newDirection = 'LEFT';
-                break;
-            case 'ARROWRIGHT':
-            case 'D':
-                newDirection = 'RIGHT';
-                break;
-        }
-
-        if (newDirection) {
-            // Appliquer le changement localement
-            this.player.setDirection(newDirection);
-
-            // Enregistrer le temps du changement
-            this.lastDirectionChange = currentTime;
-
-            // Envoyer au serveur
-            this.ws.send(JSON.stringify({
-                type: 'CHANGE_DIRECTION',
-                direction: newDirection
-            }));
-
-            console.log('Direction envoyée au serveur:', newDirection);
+        if (dir) {
+            this.lastChange = now;
+            // Envoyer au serveur - on attend TURN pour appliquer le changement
+            this.ws.send(JSON.stringify({ type: 'CHANGE_DIRECTION', direction: dir }));
         }
     }
 
+    /**
+     * Nettoie les event listeners pour éviter les fuites mémoire.
+     */
     destroy() {
-        // Nettoyer les event listeners si nécessaire
-        // Pour l'instant, on garde le listener global
+        document.removeEventListener('keydown', this.keyHandler);
     }
 }

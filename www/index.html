@@ -102,21 +102,11 @@
             <div class="lobby-waiting">
                 <p class="lobby-text">Recherche d'adversaire en cours</p>
                 <div class="lobby-dots">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-                        <circle fill="cyan" stroke="cyan" stroke-width="15" r="15" cx="40" cy="65">
-                            <animate attributeName="cy" calcMode="spline" dur="2" values="65;135;65;"
-                                keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="-.4"></animate>
-                        </circle>
-                        <circle fill="cyan" stroke="cyan" stroke-width="15" r="15" cx="100" cy="65">
-                            <animate attributeName="cy" calcMode="spline" dur="2" values="65;135;65;"
-                                keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="-.2"></animate>
-                        </circle>
-                        <circle fill="cyan" stroke="cyan" stroke-width="15" r="15" cx="160" cy="65">
-                            <animate attributeName="cy" calcMode="spline" dur="2" values="65;135;65;"
-                                keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="0"></animate>
-                        </circle>
-                    </svg>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
                 </div>
+                <button id="btnLeaveQueue" class="btn-secondary">Quitter la file</button>
             </div>
         </div>
     </div>
@@ -124,15 +114,15 @@
     <!-- JEU -->
     <div id="view-game" class="view hidden">
         <h1 class="title">TRON GAME</h1>
+        <p class="game-score">Score: <span id="score">0</span></p>
 
         <div class="game-container">
-            <div class="player-info">
-                <h2 class="player-name" id="player-name">Joueur 1</h2>
-                <p class="score-label">Score</p>
-                <p class="score-value" id="score">0</p>
-            </div>
+            <canvas id="gameCanvas"></canvas>
 
-            <canvas id="gameCanvas" width="600" height="600"></canvas>
+            <!-- Compte à rebours -->
+            <div id="countdown-overlay" class="countdown-overlay hidden">
+                <div id="countdown-number" class="countdown-number">3</div>
+            </div>
         </div>
     </div>
 
@@ -154,8 +144,8 @@
                             <tr>
                                 <th>Rang</th>
                                 <th>Joueur</th>
-                                <th>Score</th>
-                                <th>Winrate</th>
+                                <th>Score cumulé</th>
+                                <th>% de victoires</th>
                             </tr>
                         </thead>
                         <tbody id="playerRankBody"></tbody>
@@ -172,8 +162,8 @@
                             <tr>
                                 <th>Rang</th>
                                 <th>Joueur</th>
-                                <th>Score</th>
-                                <th>Winrate</th>
+                                <th>Score cumulé</th>
+                                <th>% de victoires</th>
                             </tr>
                         </thead>
                         <tbody id="classementBody"></tbody>

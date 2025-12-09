@@ -1,22 +1,24 @@
-import HomeView from '../View/HomeView.js';
-import LobbyView from '../View/LobbyView.js';
-import GameView from '../View/GameView.js';
-import LeaderboardView from '../View/LeaderboardView.js';
-import LoginView from '../View/LoginView.js';
-import RegisterView from '../View/RegisterView.js';
-import StartView from '../View/StartView.js';
+import HomeView from "../View/HomeView.js";
+import LobbyView from "../View/LobbyView.js";
+import GameView from "../View/GameView.js";
+import LeaderboardView from "../View/LeaderboardView.js";
+import LoginView from "../View/LoginView.js";
+import RegisterView from "../View/RegisterView.js";
+import StartView from "../View/StartView.js";
 
-import GameController from './GameController.js';
-import LoginController from './LoginController.js';
-import RegisterController from './RegisterController.js';
-import StartController from './StartController.js';
+import GameController from "./GameController.js";
+import LoginController from "./LoginController.js";
+import RegisterController from "./RegisterController.js";
+import StartController from "./StartController.js";
+import LeaderboardController from "./LeaderboardController.js";
 
 /**
- * Contrôleur principal de l'application.
+ * Contrôleur principal de l'application Tron.
+ * Orchestration de toutes les vues et gestion de la WebSocket.
  */
 export default class AppController {
     constructor() {
-        // Vues
+        // Instanciation de toutes les vues
         this.homeView = new HomeView();
         this.lobbyView = new LobbyView();
         this.gameView = new GameView();
@@ -25,124 +27,86 @@ export default class AppController {
         this.registerView = new RegisterView();
         this.startView = new StartView();
 
-        // Controllers pour les vues de connexion
+        // Instanciation des contrôleurs de vues
         this.loginController = new LoginController(this);
         this.registerController = new RegisterController(this);
         this.startController = new StartController(this);
+        this.leaderboardController = new LeaderboardController(this);
 
-        // Contrôleur de jeu
-        this.gameController = null;
-
-        // WebSocket
-        this.ws = null;
-
-        // État
-        this.playerName = null;
-        this.lobbyState = {
-            maxPlayers: null,
-            players: [],
-            countdown: null
-        };
-
-        // Classement
-        this.leaderboard = [
-            { rank: 1, pseudo: "Alpha", score: 150, winrate: "80%" },
-            { rank: 2, pseudo: "Bravo", score: 120, winrate: "60%" },
-            { rank: 3, pseudo: "Charlie", score: 90, winrate: "50%" },
-            { rank: 4, pseudo: "Delta", score: 89, winrate: "49%" },
-            { rank: 5, pseudo: "Echo", score: 75, winrate: "40%" }
-        ];
-        this.currentPage = 1;
-        this.rowsPerPage = 10;
+        this.gameController = null;  // Créé quand une partie démarre
+        this.ws = null;              // Connexion WebSocket
+        this.playerName = null;      // Pseudo du joueur connecté
 
         this.init();
     }
 
+    /**
+     * Initialise l'application : events handlers et WebSocket.
+     */
     init() {
-        console.log("Initialisation de l'application...");
-
-        // Configurer les gestionnaires d'événements pour les vues principales
-        this.homeView.onPlayClick(() => this.handlePlayClick());
+        // Configurer les handlers des boutons de la page d'accueil
+        this.homeView.onPlayClick(() => this.showStart());
         this.homeView.onLeaderboardClick(() => this.handleLeaderboardClick());
         this.leaderboardView.onBackClick(() => this.showHome());
 
-        // Initialiser la WebSocket dès le départ
+        // Handler pour quitter la file d'attente
+        this.lobbyView.onLeaveQueueClick(() => this.handleLeaveQueue());
+
+        // Connexion au serveur
         this.setupWebSocket();
 
-        // Toujours afficher le login au démarrage
+        // Afficher l'écran de login au démarrage
         this.showLogin();
     }
 
     /**
-     * Configure la connexion WebSocket.
+     * Configure la connexion WebSocket au serveur.
      */
     setupWebSocket() {
         this.ws = new WebSocket("ws://localhost:9898");
 
-        this.ws.onopen = () => {
-            console.log("Connecté au serveur WebSocket !");
-        };
-
-        this.ws.onmessage = (e) => {
-            console.log("Message reçu:", e.data);
-            try {
-                const msg = JSON.parse(e.data);
-                this.handleServerMessage(msg);
-            } catch (err) {
-                console.warn("Message non JSON:", e.data);
-            }
-        };
-
-        this.ws.onclose = () => {
-            console.log("WebSocket fermé");
-            sessionStorage.removeItem('playerName');
-        };
-
-        this.ws.onerror = (err) => {
-            console.error("Erreur WebSocket:", err);
-        };
+        this.ws.onopen = () => console.log("[WS] Connecté au serveur");
+        this.ws.onmessage = (e) => this.handleServerMessage(JSON.parse(e.data));
+        this.ws.onclose = () => sessionStorage.removeItem("playerName");
     }
 
     /**
-     * Traite les messages reçus du serveur WebSocket.
-     * @param {*} msg du serveur
+     * Route les messages du serveur vers les handlers appropriés.
+     * @param {Object} msg - Message du serveur {type, data}
      */
     handleServerMessage(msg) {
         switch (msg.type) {
-            case 'LOGIN_SUCCESS':
-                if (this.loginCallback) {
-                    this.loginCallback(msg);
-                }
+            // Réponses d'authentification
+            case "LOGIN_SUCCESS":
+                this.playerName = sessionStorage.getItem("playerName");
+                this.loginController.view.clearInputs();
+                this.showHome();  // Aller à l'accueil
                 break;
-            case 'LOGIN_ERROR':
-                if (this.loginCallback) {
-                    this.loginCallback(msg);
-                }
+            case "LOGIN_ERROR":
+                this.loginController.view.showMessage(msg.data.message);
                 break;
-
-            case 'REGISTER_SUCCESS':
-                this.registerController.hide();
-                this.showLogin();
+            case "REGISTER_SUCCESS":
+                this.registerController.view.clearInputs();
+                this.showLogin();  // Retour au login
                 break;
-
-            case 'REGISTER_ERROR':
+            case "REGISTER_ERROR":
                 this.registerController.view.showMessage(msg.data.message);
                 break;
 
-            case 'JOIN_QUEUE_SUCCESS':
-                this.showLobby();
+            // File d'attente et partie
+            case "JOIN_QUEUE_SUCCESS":
+                this.navigate("lobby");  // Afficher le lobby
+                break;
+            case "GAME_STARTING":
+                this.showGameCountdown(msg.data);  // Lancer la partie
                 break;
 
-            case 'GAME_STARTING':
-                this.showGameCountdown(msg.data);
+            // Leaderboard
+            case "LEADERBOARD_SUCCESS":
+                this.leaderboardController.updateLeaderboard(msg.data.players);
                 break;
 
-            case 'LEADERBOARD_SUCCESS':
-                this.leaderboard = msg.data.players;
-                this.displayLeaderboard();
-                break;
-
-            // En jeu donc on transmet au GameController
+            // Messages de jeu (TURN, COLLISION, GAME_END)
             default:
                 if (this.gameController) {
                     this.gameController.handleServerMessage(msg);
@@ -152,179 +116,99 @@ export default class AppController {
     }
 
     /**
-     * Cache toutes les vues.
+     * Navigation utilitaire : cache toutes les vues puis affiche celle demandée.
+     * @param {string} viewName - Nom de la vue (home, game, lobby, etc.)
+     */
+    navigate(viewName) {
+        this.hideAllViews();
+        this[viewName + "View"]?.show();
+    }
+
+    /**
+     * Cache toutes les vues de l'application.
      */
     hideAllViews() {
-        this.homeView.hide();
-        this.lobbyView.hide();
-        this.gameView.hide();
-        this.leaderboardView.hide();
-        this.loginView.hide();
-        this.registerView.hide();
-        this.startView.hide();
+        [this.homeView, this.lobbyView, this.gameView, this.leaderboardView,
+        this.loginView, this.registerView, this.startView].forEach(v => v.hide());
     }
 
-    /**
-     * Affiche la vue de login.
-     */
-    showLogin() {
-        this.hideAllViews();
-        this.loginController.show();
-    }
+    // --- Méthodes de navigation vers les différentes vues ---
 
-    /**
-     * Affiche la vue d'inscription.
-     */
-    showRegister() {
-        this.hideAllViews();
-        this.registerController.show();
-    }
-
-    /**
-     * Affiche la vue du menu start.
-     */
-    showStart() {
-        this.hideAllViews();
-        this.startController.show();
-    }
-
-    /**
-     * Affiche la vue d'accueil.
-     */
-    showHome() {
-        // Mettre à jour le pseudo si disponible
-        if (this.playerName) {
-            this.homeView.setPlayerName(this.playerName);
-        }
-        this.hideAllViews();
-        this.homeView.show();
-    }
-
-    /**
-     * Affiche la vue du salon d'attente.
-     */
-    showLobby() {
-        this.hideAllViews();
-        this.lobbyView.show();
-    }
-
-    /**
-     * Affiche la vue du jeu.
-     */
-    showGame() {
-        this.hideAllViews();
-        this.gameView.show();
-        this.gameView.setPlayerName(this.playerName);
-    }
-
-    /**
-     * Affiche la vue du classement.
-     */
+    showLogin() { this.hideAllViews(); this.loginController.show(); }
+    showRegister() { this.hideAllViews(); this.registerController.show(); }
+    showStart() { this.hideAllViews(); this.startController.show(); }
+    showHome() { this.homeView.setPlayerName(this.playerName); this.navigate("home"); }
     showLeaderboard() {
         this.hideAllViews();
-        this.leaderboardView.show();
-        this.displayLeaderboard();
+        this.leaderboardController.show();
+        this.leaderboardController.displayLeaderboard();
     }
 
-    /**
-     * Gère le clic sur le bouton "Jouer".
-     */
-    handlePlayClick() {
-        // Naviguer vers le choix du mode de jeu
-        this.showStart();
-    }
-
-    /**
-     * Gère le clic sur le bouton "Classement".
-     */
     handleLeaderboardClick() {
-        // Demander le classement au serveur
-        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-            this.ws.send(JSON.stringify({ type: 'LEADERBOARD' }));
-        }
+        this.sendMessage({ type: "LEADERBOARD" });
         this.showLeaderboard();
     }
 
     /**
-     * Affiche le compte à rebours avant le démarrage de la partie
-     * @param {*} data Données de la partie
+     * Quitte la file d'attente et retourne à l'accueil.
+     */
+    handleLeaveQueue() {
+        this.sendMessage({ type: "LEAVE_QUEUE" });
+        this.showHome();
+    }
+
+    /**
+     * Affiche le countdown et démarre la partie.
+     * Appelé quand le serveur envoie GAME_STARTING.
+     * @param {Object} data - Données de la partie (players, gridSize, startTime)
      */
     showGameCountdown(data) {
-        // Changer vers la vue du jeu immédiatement
-        this.showGame();
+        this.navigate("game");
+        this.gameView.setPlayerName(this.playerName);
 
-        // Créer et initialiser le contrôleur de jeu
+        // Créer le contrôleur de jeu et l'initialiser
         this.gameController = new GameController(this.gameView, this.ws);
         this.gameController.startFromServer(data);
 
-        // Le jeu démarrera après le countdown du serveur
-        // Attendre le délai du countdown avant de start
-        setTimeout(() => {
-            this.gameController.start();
-        }, (data.countdown || 3) * 1000);
+        // Calculer le délai jusqu'au startTime du serveur
+        const delay = Math.max(0, data.startTime - Date.now());
+
+        // Afficher le countdown visuel
+        this.displayCountdown(data.startTime);
+
+        // Démarrer le jeu au moment exact
+        setTimeout(() => this.gameController.start(), delay);
     }
 
     /**
-     * Démarre une partie avec les données reçues du serveur.
-     * @param {*} data Données de la partie
+     * Affiche un compte à rebours animé synchronisé avec le startTime.
+     * @param {number} startTime - Timestamp absolu de démarrage
      */
-    startGame(data) {
-        this.showGame();
+    displayCountdown(startTime) {
+        const overlay = document.getElementById("countdown-overlay");
+        const numberEl = document.getElementById("countdown-number");
+        overlay.classList.remove("hidden");
 
-        // Créer et initialiser le contrôleur de jeu
-        this.gameController = new GameController(this.gameView, this.ws);
-        this.gameController.startFromServer(data);
-
-        // Démarrer le jeu après l'initialisation
-        // (le compte à rebours est déjà géré par showGameCountdown)
-        this.gameController.start();
-    }
-
-    /**
-     * Affiche le classement des joueurs.
-     */
-    displayLeaderboard() {
-        // Afficher le rang du joueur
-        const playerRank = this.leaderboard.find(p => p.pseudo === this.playerName);
-        this.leaderboardView.displayPlayerRank(playerRank);
-
-        // Afficher le classement paginé
-        this.displayPaginatedLeaderboard();
-    }
-
-    /**
-     * Affiche le classement paginé.
-     */
-    displayPaginatedLeaderboard() {
-        const start = (this.currentPage - 1) * this.rowsPerPage;
-        const pageData = this.leaderboard.slice(start, start + this.rowsPerPage);
-
-        this.leaderboardView.displayLeaderboard(pageData);
-
-        const totalPages = Math.ceil(this.leaderboard.length / this.rowsPerPage);
-        this.leaderboardView.displayPagination(
-            this.currentPage,
-            totalPages,
-            () => {
-                this.currentPage--;
-                this.displayPaginatedLeaderboard();
-            },
-            () => {
-                this.currentPage++;
-                this.displayPaginatedLeaderboard();
+        const update = () => {
+            const remaining = startTime - Date.now();
+            if (remaining > 0) {
+                numberEl.textContent = (remaining / 1000).toFixed(2);
+                setTimeout(update, 50);  // Update toutes les 50ms
+            } else {
+                numberEl.textContent = "GO!";
+                setTimeout(() => overlay.classList.add("hidden"), 500);
             }
-        );
+        };
+        update();
     }
 
     /**
-     * Envoie un message au serveur WebSocket.
-     * @param {object} message - Message à envoyer
+     * Envoie un message au serveur via WebSocket.
+     * @param {Object} message - Message à envoyer
      */
     sendMessage(message) {
-        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        if (this.ws?.readyState === WebSocket.OPEN) {
             this.ws.send(JSON.stringify(message));
-        } else {
-            console.error("WebSocket n'est pas connecté");
         }
     }
 }

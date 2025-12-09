@@ -1,88 +1,93 @@
-// Node.js WebSocket server script
+/**
+ * Serveur WebSocket principal pour le jeu Tron.
+ * Gère les connexions, l'authentification, la file d'attente et les parties.
+ */
 const http = require("http");
-const fs = require("fs");
-const path = require("path");
 const WebSocketServer = require("websocket").server;
 
-// Import des fonctions de connexion à la base de données et des services
+// Configuration et services
 const connectDB = require("./config/db.js");
 const { getLeaderboard } = require("./services/playerService.js");
-const { addGame } = require("./services/gameService.js");
 
-// Import des gestionnaires
+// Gestionnaires
 const AuthManager = require("./managers/AuthManager.js");
 const QueueManager = require("./managers/QueueManager.js");
 const GameManager = require("./managers/GameManager.js");
 
-// Connexion à la base de données
+// Connexion à MongoDB
 connectDB();
 
+// Création du serveur HTTP
 const server = http.createServer();
-
-// Initialiser les gestionnaires
 const authManager = new AuthManager();
 const queueManager = new QueueManager();
 const gameManager = new GameManager();
 
-server.listen(9898, () => console.log('Server is listening on port 9898 (localhost:9898)'));
-const wsServer = new WebSocketServer({
-    httpServer: server,
-});
+// Démarrage du serveur
+server.listen(9898, () => console.log("[Server] Écoute sur le port 9898"));
+
+// Serveur WebSocket
+const wsServer = new WebSocketServer({ httpServer: server });
+
 wsServer.on('request', function (request) {
     const connection = request.accept(null, request.origin);
 
+    /**
+     * Gère les messages reçus depuis un client.
+     */
     connection.on('message', async function (message) {
         try {
             const data = JSON.parse(message.utf8Data);
 
             switch (data.type) {
-                case "REGISTER": // Création d'un nouveau joueur
+                // === AUTHENTIFICATION ===
+                case "REGISTER":
                     await authManager.handleRegister(connection, data.pseudo, data.password);
                     break;
 
-                case "LOGIN": // Identification d'un joueur
+                case "LOGIN":
                     await authManager.handleLogin(connection, data.pseudo, data.password);
                     break;
 
-                case "LEADERBOARD": // Récupération des données du classement
-                    connection.sendUTF(JSON.stringify(
-                        await getLeaderboard()
-                    ));
+                // === CLASSEMENT ===
+                case "LEADERBOARD":
+                    connection.sendUTF(JSON.stringify(await getLeaderboard()));
                     break;
 
-                case "JOIN_QUEUE": // Rejoindre la file d'attente
+                // === FILE D'ATTENTE ===
+                case "JOIN_QUEUE":
                     const gameData = queueManager.handleJoinQueue(connection, authManager, gameManager, data.gameMode);
-
-                    // Si une partie peut être créée, la démarrer
                     if (gameData) {
                         gameManager.createGame(gameData.players, gameData.gameMode);
                     }
                     break;
 
-                case "CHANGE_DIRECTION": // Changer la direction d'un joueur
-                    gameManager.handleChangeDirection(connection, authManager, data.direction);
+                case "LEAVE_QUEUE":
+                    const pseudo = authManager.getPseudo(connection);
+                    if (pseudo) queueManager.removePlayer(pseudo);
                     break;
 
+                // === JEU ===
+                case "CHANGE_DIRECTION":
+                    gameManager.handleChangeDirection(connection, authManager, data.direction);
+                    break;
             }
         } catch (error) {
-            console.error('[Server] Erreur traitement message:', error);
+            console.error('[Server] Erreur:', error);
             connection.sendUTF(JSON.stringify({
                 type: "ERROR",
-                data: {
-                    message: "Erreur serveur lors du traitement du message"
-                }
+                data: { message: "Erreur serveur" }
             }));
         }
     });
 
-    connection.on('close', function (reasonCode, description) {
+    /**
+     * Gère la déconnexion d'un client.
+     */
+    connection.on('close', function () {
         const pseudo = authManager.handleDisconnect(connection);
-
         if (pseudo) {
-            // Retirer le joueur de la file d'attente s'il y était
             queueManager.removePlayer(pseudo);
-
-            // Notifier le GameManager de la déconnexion
             gameManager.handlePlayerDisconnect(pseudo);
         }
     });

@@ -81,6 +81,10 @@ export default class LeaderboardView {
         document.getElementById('nextPage').onclick = onNext;
     }
 
+    /**
+     * Définit le gestionnaire d'événement pour le bouton retour.
+     * @param {Function} callback - Fonction à appeler lors du clic
+     */
     onBackClick(callback) {
         this.btnRetour.addEventListener('click', callback);
     }
