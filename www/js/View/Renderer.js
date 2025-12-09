@@ -36,6 +36,17 @@ export default class Renderer {
 
         // Dessiner la tête (position actuelle)
         ctx.fillRect(player.x * cellSize, player.y * cellSize, cellSize, cellSize);
+
+        // Dessiner le pseudo au-dessus
+        ctx.textAlign = "center";
+        ctx.font = "10px Arial";
+
+        if (player.isLocal) {
+            // Joueur local : Pseudo en JAUNE + Indicateur "▼"
+            ctx.fillStyle = "#FFFF00";
+            ctx.fillText("▼", (player.x * cellSize) + (cellSize / 2), (player.y * cellSize) - 2);
+            ctx.fillText("VOUS", (player.x * cellSize) + (cellSize / 2), (player.y * cellSize) - 12);
+        }
     }
 
     /**
