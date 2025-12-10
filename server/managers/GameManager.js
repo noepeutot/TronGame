@@ -10,7 +10,7 @@ class GameManager {
     this.playerToGame = new Map();    // pseudo -> gameId
     this.nextGameId = 1;
     this.GRID_SIZE = 50;              // Taille grille par défaut
-    this.START_DELAY = 5000;          // Délai avant démarrage (ms)
+    this.START_DELAY = 3000;          // Délai avant démarrage (ms)
   }
 
   /**

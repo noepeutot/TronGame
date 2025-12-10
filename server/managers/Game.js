@@ -2,14 +2,15 @@ const Player = require("./Player.js");
 const { addGame } = require("../services/gameService.js");
 
 /**
- * Représente une partie de Tron.
- * Gère la logique de jeu, les collisions et la synchronisation entre joueurs.
+ * Représente une partie de Tron côté serveur.
+ * Le serveur est autoritaire : il gère les ticks, les collisions,
+ * et envoie l'état complet aux clients à chaque tick.
  */
 class Game {
   /**
    * Crée une nouvelle partie.
    * @param {string} gameId - Identifiant unique de la partie
-   * @param {Array<{pseudo: string, connection: WebSocket}>} playersData - Données des joueurs
+   * @param {Array<{pseudo: string, connection: WebSocket}>} playersData - Liste des joueurs
    * @param {string} gameMode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
    * @param {number} [gridSize=50] - Taille de la grille de jeu
    */
@@ -21,9 +22,9 @@ class Game {
     this.startTime = null;      // Timestamp de début
     this.endTime = null;        // Timestamp de fin
     this.tickInterval = null;   // Intervalle de la boucle de jeu
-    this.tickRate = 200;        // Intervalle entre ticks (ms)
+    this.tickRate = 60;        // Intervalle entre ticks (ms)
 
-    // Créer les instances Player avec positions et directions de départ
+    // Créer les joueurs avec positions et directions de départ
     this.players = playersData.map((data, index) => new Player(
       data.pseudo,
       data.connection,
@@ -43,7 +44,7 @@ class Game {
   }
 
   /**
-   * Retourne la couleur associée à un joueur selon son index.
+   * Retourne la couleur d'un joueur selon son index.
    * @param {number} index - Index du joueur (0-3)
    * @returns {string} Code couleur hexadécimal
    */
@@ -103,8 +104,8 @@ class Game {
   }
 
   /**
-   * Boucle de jeu principale, appelée à chaque tick.
-   * Déplace les joueurs, vérifie les collisions et met à jour les scores.
+   * Boucle de jeu principale (appelée à chaque tick).
+   * Déplace les joueurs, vérifie les collisions, envoie l'état aux clients.
    */
   gameTick() {
     // Déplacer tous les joueurs encore en vie
@@ -113,38 +114,40 @@ class Game {
     // Mettre à jour les scores
     this.updateScores();
 
+    // Envoyer l'état actuel à tous les clients
+    this.broadcastTick();
+
     // Vérifier si la partie est terminée
     if (this.isGameOver()) this.endGame();
   }
 
   /**
-   * Déplace un joueur d'une case dans sa direction actuelle.
-   * Détecte les collisions avec les murs et les traces.
+   * Déplace un joueur et vérifie les collisions.
    * @param {Player} player - Joueur à déplacer
    */
   movePlayer(player) {
     const oldPos = { ...player.position };
     const newPos = player.getNextPosition();
 
-    // Collision avec les murs (hors de la grille)
+    // Collision avec les murs
     if (newPos.x < 0 || newPos.x >= this.gridSize ||
       newPos.y < 0 || newPos.y >= this.gridSize) {
       return this.eliminatePlayer(player, "wall");
     }
 
-    // Collision avec une trace (case déjà occupée)
+    // Collision avec une trace
     if (this.grid[newPos.y][newPos.x] !== 0) {
       const killerIndex = this.grid[newPos.y][newPos.x] - 1;
       return this.eliminatePlayer(player, "trace", killerIndex);
     }
 
-    // Pas de collision : marquer l'ancienne position et avancer
+    // Marquer l'ancienne position et avancer le joueur
     this.grid[oldPos.y][oldPos.x] = player.index + 1;
     player.move(newPos);
   }
 
   /**
-   * Élimine un joueur et notifie tous les clients.
+   * Élimine un joueur de la partie.
    * @param {Player} player - Joueur à éliminer
    * @param {string} reason - Raison de l'élimination (wall, trace, disconnect)
    * @param {number|null} [killerIndex=null] - Index du joueur responsable (si trace)
@@ -153,20 +156,14 @@ class Game {
     player.eliminate();
     console.log(`[Game ${this.gameId}] ${player.pseudo} éliminé (${reason})`);
 
-    // Attribuer le kill si c'est un autre joueur
-    let killerPseudo = null;
+    // Ajouter un kill au joueur responsable si trace
     if (killerIndex !== null && killerIndex !== player.index) {
       this.players[killerIndex].addKill();
-      killerPseudo = this.players[killerIndex].pseudo;
     }
-
-    // Notifier tous les clients de la collision
-    this.broadcastCollision(player.pseudo, reason, killerPseudo);
   }
 
   /**
    * Met à jour les scores des joueurs vivants.
-   * Score = temps de survie en secondes + kills * 100
    */
   updateScores() {
     const survivalTime = Math.floor((Date.now() - this.startTime) / 1000);
@@ -174,19 +171,14 @@ class Game {
   }
 
   /**
-   * Change la direction d'un joueur et broadcast le virage à tous les clients.
+   * Change la direction d'un joueur.
    * @param {string} pseudo - Pseudo du joueur
-   * @param {string} newDirection - Nouvelle direction (UP, DOWN, LEFT, RIGHT)
-   * @returns {boolean} true si le changement est effectué
+   * @param {string} newDirection - Nouvelle direction
+   * @returns {boolean} true si le changement a réussi
    */
   changePlayerDirection(pseudo, newDirection) {
     const player = this.players.find(p => p.pseudo === pseudo);
     if (!player || !player.setDirection(newDirection)) return false;
-
-    // Broadcast à TOUS les joueurs (y compris l'émetteur)
-    // C'est la clé de la synchronisation : le client n'applique le virage
-    // que lorsqu'il reçoit ce message, pas avant
-    this.broadcastTurn(player.pseudo, newDirection);
     return true;
   }
 
@@ -196,100 +188,64 @@ class Game {
    */
   isGameOver() {
     const alive = this.players.filter(p => p.alive).length;
-    // En solo, game over quand le joueur meurt
-    // En multijoueur, game over quand il reste 1 ou 0 joueur
     return this.gameMode === 'SOLO' ? alive === 0 : alive <= 1;
   }
 
   /**
-   * Termine la partie, calcule le classement et notifie les joueurs.
-   * Le gagnant est le dernier survivant (ou le meilleur score en solo).
-   * Sauvegarde automatiquement la partie en base de données.
+   * Termine la partie, calcule les scores finaux et sauvegarde en BD.
    */
   async endGame() {
     this.state = "FINISHED";
     this.endTime = Date.now();
-
-    // Arrêter la boucle de jeu
     if (this.tickInterval) clearInterval(this.tickInterval);
 
-    // Recalculer les scores finaux pour TOUS les joueurs
-    // Formule : (Temps survie × 10) + (Kills × 100) + (Bonus gagnant × 200)
-    const POINTS_PER_SECOND = 10;
-    const POINTS_PER_KILL = 100;
-    const WINNER_BONUS = 200;
-
-    // Déterminer le gagnant : le dernier survivant
+    // Marquer le gagnant
     const lastSurvivor = this.players.find(p => p.alive);
-    if (lastSurvivor) {
-      lastSurvivor.winner = true;
-    }
+    if (lastSurvivor) lastSurvivor.winner = true;
 
     // Calculer les scores finaux
     this.players.forEach(p => {
-      // Temps de survie : jusqu'à la mort ou fin de partie
       const survivalEnd = p.alive ? this.endTime : (p.deathTime || this.endTime);
       const survivalTime = Math.floor((survivalEnd - this.startTime) / 1000);
-
-      // Score = survie + kills + bonus gagnant
-      p.score = (survivalTime * POINTS_PER_SECOND)
-        + (p.kills * POINTS_PER_KILL)
-        + (p.winner ? WINNER_BONUS : 0);
+      p.score = (survivalTime * 10) + (p.kills * 100) + (p.winner ? 200 : 0);
     });
 
-    // Classement : survivants d'abord, puis par score décroissant
+    // Classer les joueurs
     const ranking = [...this.players].sort((a, b) => {
-      // Les survivants en premier
       if (a.alive !== b.alive) return b.alive - a.alive;
-      // Puis par score décroissant
       return b.score - a.score;
     });
 
     console.log(`[Game ${this.gameId}] Terminée. Gagnant: ${lastSurvivor?.pseudo || 'aucun'}`);
     this.broadcastGameEnd(ranking);
 
-    // Sauvegarder la partie en base de données
+    // Sauvegarder en base de données
     try {
-      const playersData = ranking.map(p => ({
-        pseudo: p.pseudo,
-        score: p.score,
-        winner: p.winner || false
-      }));
-      await addGame(playersData, this.gameMode);
-      console.log(`[Game ${this.gameId}] Sauvegardée en BD (mode: ${this.gameMode})`);
-    } catch (error) {
-      console.error(`[Game ${this.gameId}] Erreur sauvegarde BD:`, error.message);
+      await addGame(ranking.map(p => ({
+        pseudo: p.pseudo, score: p.score, winner: p.winner || false
+      })), this.gameMode);
+    } catch (err) {
+      console.error(`[Game ${this.gameId}] Erreur BD:`, err.message);
     }
   }
 
-  // ========== MÉTHODES DE BROADCAST ==========
-
   /**
-   * Diffuse un changement de direction à tous les joueurs.
-   * @param {string} pseudo - Pseudo du joueur qui tourne
-   * @param {string} direction - Nouvelle direction
+   * Envoie l'état complet du jeu à tous les clients.
    */
-  broadcastTurn(pseudo, direction) {
-    this.broadcast({ type: "TURN", data: { pseudo, direction } });
+  broadcastTick() {
+    const playersState = this.players.map(p => ({
+      pseudo: p.pseudo,
+      x: p.position.x,
+      y: p.position.y,
+      direction: p.direction,
+      alive: p.alive,
+      score: p.score
+    }));
+    this.broadcast({ type: "TICK", data: { players: playersState } });
   }
 
   /**
-   * Diffuse une collision à tous les joueurs.
-   * @param {string} pseudo - Pseudo du joueur éliminé
-   * @param {string} reason - Raison (wall, trace, disconnect)
-   * @param {string|null} killerPseudo - Pseudo du tueur si applicable
-   */
-  broadcastCollision(pseudo, reason, killerPseudo = null) {
-    // Déterminer qui a causé la mort
-    let byWho = reason === "wall" ? "WALL" :
-      reason === "disconnect" ? "DISCONNECT" :
-        (killerPseudo && killerPseudo !== pseudo) ? killerPseudo : "SELF";
-
-    this.broadcast({ type: "COLLISION", data: { pseudo, byWho } });
-  }
-
-  /**
-   * Diffuse la fin de partie avec le classement final.
+   * Envoie la fin de partie avec le classement.
    * @param {Player[]} ranking - Classement des joueurs
    */
   broadcastGameEnd(ranking) {
@@ -303,7 +259,7 @@ class Game {
   }
 
   /**
-   * Envoie un message à tous les joueurs de la partie.
+   * Envoie un message à tous les joueurs.
    * @param {Object} message - Message à envoyer
    */
   broadcast(message) {
@@ -311,7 +267,7 @@ class Game {
   }
 
   /**
-   * Gère la déconnexion d'un joueur pendant la partie.
+   * Gère la déconnexion d'un joueur.
    * @param {string} pseudo - Pseudo du joueur déconnecté
    */
   handlePlayerDisconnect(pseudo) {
