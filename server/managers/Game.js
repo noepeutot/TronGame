@@ -166,7 +166,7 @@ class Game {
    * Met à jour les scores des joueurs vivants.
    */
   updateScores() {
-    const survivalTime = Math.floor((Date.now() - this.startTime) / 1000);
+    const survivalTime = Math.floor((Date.now() - this.startTime) / 100);
     this.players.filter(p => p.alive).forEach(p => p.updateScore(survivalTime));
   }
 
@@ -206,7 +206,7 @@ class Game {
     // Calculer les scores finaux
     this.players.forEach(p => {
       const survivalEnd = p.alive ? this.endTime : (p.deathTime || this.endTime);
-      const survivalTime = Math.floor((survivalEnd - this.startTime) / 1000);
+      const survivalTime = Math.floor((survivalEnd - this.startTime) / 100);
       p.score = (survivalTime * 10) + (p.kills * 100) + (p.winner ? 200 : 0);
     });
 
