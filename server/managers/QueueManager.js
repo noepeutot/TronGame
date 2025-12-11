@@ -1,3 +1,9 @@
+const GameManager = require('./GameManager.js');
+const AuthManager = require('./AuthManager.js');
+
+const authManager = AuthManager.getInstance();
+const gameManager = GameManager.getInstance();
+
 /**
  * Gestionnaire des files d'attente.
  * Gère les joueurs en attente de partie selon leur mode de jeu choisi.
@@ -17,6 +23,8 @@ class QueueManager {
       TWO_PLAYERS: 2,
       FOUR_PLAYERS: 4
     };
+
+
   }
 
   /**
@@ -81,14 +89,12 @@ class QueueManager {
   /**
    * Gère la demande de rejoindre une file d'attente.
    * @param {Object} connection - Connexion WebSocket
-   * @param {Object} authManager - Instance AuthManager
-   * @param {Object} gameManager - Instance GameManager
    * @param {string} gameMode - Mode de jeu demandé
    * @returns {Object|null} Données de partie si créée, null sinon
    */
-  handleJoinQueue(connection, authManager, gameManager, gameMode) {
+  handleJoinQueue(connection, gameMode) {
     // Vérifier l'authentification
-    const pseudo = authManager.getPseudo(connection);
+    const pseudo = authManager.getPlayerPseudo(connection);
     if (!pseudo) {
       connection.sendUTF(JSON.stringify({
         type: "JOIN_QUEUE_ERROR",

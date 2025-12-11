@@ -1,6 +1,7 @@
 /**
  * Gestionnaire d'authentification des joueurs.
  * Gère les connexions/déconnexions et associe les WebSockets aux pseudos.
+ * Implémenté en singleton pour un accès global.
  */
 const { createPlayer, checkLogin } = require("../services/playerService.js");
 
@@ -8,6 +9,17 @@ class AuthManager {
     constructor() {
         // Map : connection WebSocket -> pseudo du joueur
         this.connections = new Map();
+    }
+
+    /**
+     * Récupère l'instance unique d'AuthManager.
+     * @returns {AuthManager} Instance singleton
+     */
+    static getInstance() {
+        if (!AuthManager.instance) {
+            AuthManager.instance = new AuthManager();
+        }
+        return AuthManager.instance;
     }
 
     /**
@@ -71,7 +83,7 @@ class AuthManager {
      * @param {Object} connection - Connexion WebSocket
      * @returns {string|null} Pseudo ou null si non connecté
      */
-    getPseudo(connection) {
+    getPlayerPseudo(connection) {
         return this.connections.get(connection) || null;
     }
 
@@ -101,4 +113,5 @@ class AuthManager {
     }
 }
 
+// Export du singleton
 module.exports = AuthManager;

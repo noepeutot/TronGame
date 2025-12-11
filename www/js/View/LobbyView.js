@@ -1,15 +1,19 @@
 /**
- * Vue de la salle d'attente (lobby).
- * Affiche l'animation de recherche et permet de quitter la file.
+ * Vue des lobbies.
+ * Affiche la liste des lobbies disponibles et permet d'en créer/rejoindre.
  */
 export default class LobbyView {
     constructor() {
         this.container = document.getElementById('view-lobby');
-        this.btnLeaveQueue = document.getElementById('btnLeaveQueue');
+        this.lobbyList = document.getElementById('lobbyList');
+        this.noLobbiesMessage = document.getElementById('noLobbiesMessage');
+        this.btnCreateLobby = document.getElementById('btnCreateLobby');
+        this.btnBack = document.getElementById('btnBackFromLobby');
+        this.messageEl = document.getElementById('lobbyMessage');
     }
 
     /**
-     * Affiche la vue du lobby.
+     * Affiche la vue des lobbies.
      */
     show() {
         this.container.classList.remove('hidden');
@@ -17,7 +21,7 @@ export default class LobbyView {
     }
 
     /**
-     * Cache la vue du lobby.
+     * Cache la vue des lobbies.
      */
     hide() {
         this.container.classList.add('hidden');
@@ -25,10 +29,95 @@ export default class LobbyView {
     }
 
     /**
-     * Définit le gestionnaire pour le clic sur "Quitter la file".
+     * Met à jour la liste des lobbies affichés.
+     * @param {Array} lobbies - Liste des lobbies [{lobbyCode, playerCount, maxPlayers, host}]
+     */
+    updateLobbyList(lobbies) {
+        // Vider la liste actuelle (sauf le message "aucun lobby")
+        const items = this.lobbyList.querySelectorAll('.lobby-item');
+        items.forEach(item => item.remove());
+
+        if (lobbies.length === 0) {
+            this.noLobbiesMessage.style.display = 'block';
+        } else {
+            this.noLobbiesMessage.style.display = 'none';
+            lobbies.forEach(lobby => {
+                const lobbyItem = this.createLobbyItem(lobby);
+                this.lobbyList.appendChild(lobbyItem);
+            });
+        }
+    }
+
+    /**
+     * Crée un élément HTML pour un lobby.
+     * @param {Object} lobby - Données du lobby
+     * @returns {HTMLElement} Élément du lobby
+     */
+    createLobbyItem(lobby) {
+        const item = document.createElement('div');
+        item.className = 'lobby-item';
+        item.dataset.lobbyCode = lobby.lobbyCode;
+
+        item.innerHTML = `
+            <div class="lobby-info">
+                <span class="lobby-code">Code: ${lobby.lobbyCode}</span>
+                <span class="lobby-host">Hôte: ${lobby.host}</span>
+            </div>
+            <div class="lobby-players">
+                <span class="lobby-player-count">${lobby.playerCount}/${lobby.maxPlayers}</span>
+                <span class="lobby-player-icon">👥</span>
+            </div>
+            <button class="btn-join-lobby btn-secondary">Rejoindre</button>
+        `;
+
+        return item;
+    }
+
+    /**
+     * Affiche un message (erreur ou succès).
+     * @param {string} message - Message à afficher
+     * @param {boolean} isError - True si c'est une erreur
+     */
+    showMessage(message, isError = true) {
+        this.messageEl.textContent = message;
+        this.messageEl.classList.toggle('success', !isError);
+    }
+
+    /**
+     * Efface le message affiché.
+     */
+    clearMessage() {
+        this.messageEl.textContent = '';
+    }
+
+    /**
+     * Définit le gestionnaire pour le clic sur "Créer un lobby".
      * @param {Function} callback - Fonction à appeler
      */
-    onLeaveQueueClick(callback) {
-        this.btnLeaveQueue.addEventListener('click', callback);
+    onCreateLobbyClick(callback) {
+        this.btnCreateLobby.addEventListener('click', callback);
+    }
+
+    /**
+     * Définit le gestionnaire pour le clic sur "Retour".
+     * @param {Function} callback - Fonction à appeler
+     */
+    onBackClick(callback) {
+        this.btnBack.addEventListener('click', callback);
+    }
+
+    /**
+     * Définit le gestionnaire pour le clic sur "Rejoindre" un lobby.
+     * @param {Function} callback - Fonction recevant le lobbyCode
+     */
+    onJoinLobbyClick(callback) {
+        this.lobbyList.addEventListener('click', (e) => {
+            if (e.target.classList.contains('btn-join-lobby')) {
+                const lobbyItem = e.target.closest('.lobby-item');
+                if (lobbyItem) {
+                    callback(lobbyItem.dataset.lobbyCode);
+                }
+            }
+        });
     }
 }

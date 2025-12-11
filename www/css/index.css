@@ -232,6 +232,11 @@ h3.title {
     min-width: 150px;
 }
 
+.flex-column {
+    display: flex;
+    flex-direction: column;
+}
+
 /* Boutons de mode (toggle) */
 .btn-mode {
     padding: 10px 20px;
@@ -293,10 +298,10 @@ h3.title {
 
 
 /* ============================================================
-   LOBBY / WAITING
+   QUEUE / WAITING
    ============================================================ */
 
-.lobby-waiting {
+.queue-waiting {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -305,13 +310,13 @@ h3.title {
     flex: 1;
 }
 
-.lobby-text {
+.queue-text {
     font-size: 1.2em;
     color: var(--color-text);
     margin: 0;
 }
 
-.lobby-dots {
+.queue-dots {
     display: flex;
     gap: 8px;
 }
@@ -347,6 +352,147 @@ h3.title {
     40% {
         transform: translateY(-10px);
     }
+}
+
+
+/* ============================================================
+   LOBBY - LISTE DES LOBBIES
+   ============================================================ */
+
+.lobby-create-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacing-md);
+}
+
+.lobby-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.lobby-empty-message {
+    text-align: center;
+    color: rgba(0, 255, 255, 0.6);
+    font-style: italic;
+    padding: var(--spacing-lg);
+}
+
+.lobby-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-md);
+    background: rgba(0, 255, 255, 0.05);
+    border: 2px solid rgba(0, 255, 255, 0.3);
+    border-radius: var(--border-radius-sm);
+    transition: border-color 0.3s, background 0.3s;
+}
+
+.lobby-item:hover {
+    border-color: var(--color-primary);
+    background: rgba(0, 255, 255, 0.1);
+}
+
+.lobby-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lobby-code {
+    font-weight: bold;
+    color: var(--color-primary);
+    font-size: 1.1em;
+}
+
+.lobby-host {
+    color: rgba(0, 255, 255, 0.7);
+    font-size: 0.9em;
+}
+
+.lobby-players {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-text);
+    font-size: 1.1em;
+}
+
+.lobby-player-count {
+    font-weight: bold;
+}
+
+.lobby-player-icon {
+    font-size: 1.2em;
+}
+
+.btn-join-lobby {
+    padding: 8px 16px;
+    font-size: 0.9em;
+}
+
+
+/* ============================================================
+   LOBBY WAITING - SALLE D'ATTENTE
+   ============================================================ */
+
+.lobby-code-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: var(--spacing-lg);
+    background: rgba(0, 255, 255, 0.1);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--border-radius-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.lobby-code-label {
+    font-size: 0.9em;
+    color: rgba(0, 255, 255, 0.7);
+}
+
+.lobby-code-value {
+    font-size: 2em;
+    font-weight: bold;
+    font-family: monospace;
+    color: var(--color-primary);
+    letter-spacing: 4px;
+    text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+}
+
+.lobby-player-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.lobby-player-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-md);
+    background: rgba(0, 255, 255, 0.05);
+    border: 1px solid rgba(0, 255, 255, 0.2);
+    border-radius: var(--border-radius-sm);
+}
+
+.lobby-player-name {
+    font-size: 1.1em;
+    color: var(--color-text);
+}
+
+.lobby-host-badge {
+    font-size: 0.9em;
+    color: gold;
+    background: rgba(255, 215, 0, 0.1);
+    padding: 4px 10px;
+    border-radius: var(--border-radius-sm);
+    border: 1px solid rgba(255, 215, 0, 0.3);
 }
 
 

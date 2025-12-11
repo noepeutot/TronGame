@@ -5,7 +5,8 @@ export default class HomeView {
     constructor() {
         this.container = document.getElementById('view-accueil');
         this.playerNameDisplay = document.getElementById('playerNameDisplay');
-        this.btnJouer = document.getElementById('btnJouer');
+        this.btnFindGame = document.getElementById('btnFindGame');
+        this.btnFindLobby = document.getElementById('btnFindLobby');
         this.btnClassement = document.getElementById('btnVoirClassement');
     }
 
@@ -34,11 +35,19 @@ export default class HomeView {
     }
 
     /**
-     * Définit le gestionnaire d'événement pour le clic sur le bouton "Jouer".
+     * Définit le gestionnaire d'événement pour le clic sur le bouton "Trouver une partie".
      * @param {Function} callback Fonction à appeler lors du clic
      */
-    onPlayClick(callback) {
-        this.btnJouer.addEventListener('click', callback);
+    onFindGameClick(callback) {
+        this.btnFindGame.addEventListener('click', callback);
+    }
+
+    /**
+     * Définit le gestionnaire d'événement pour le clic sur le bouton "Trouver un lobby".
+     * @param {Function} callback Fonction à appeler lors du clic
+     */
+    onFindLobbyClick(callback) {
+        this.btnFindLobby.addEventListener('click', callback);
     }
 
     /**

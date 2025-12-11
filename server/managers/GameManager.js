@@ -1,9 +1,13 @@
+const Game = require("./Game.js");
+const AuthManager = require("./AuthManager.js");
+
+const authManager = AuthManager.getInstance();
+
 /**
  * Gestionnaire des parties de jeu.
  * Gère la création, le démarrage et le suivi des parties en cours.
+ * Implémenté en singleton pour un accès global.
  */
-const Game = require("./Game.js");
-
 class GameManager {
   constructor() {
     this.games = new Map();           // gameId -> Game
@@ -11,6 +15,17 @@ class GameManager {
     this.nextGameId = 1;
     this.GRID_SIZE = 50;              // Taille grille par défaut
     this.START_DELAY = 3000;          // Délai avant démarrage (ms)
+  }
+
+  /**
+   * Récupère l'instance unique de GameManager.
+   * @returns {GameManager} Instance singleton
+   */
+  static getInstance() {
+    if (!GameManager.instance) {
+      GameManager.instance = new GameManager();
+    }
+    return GameManager.instance;
   }
 
   /**
@@ -93,11 +108,10 @@ class GameManager {
   /**
    * Gère une requête de changement de direction.
    * @param {Object} connection - Connexion WebSocket
-   * @param {Object} authManager - Instance AuthManager
    * @param {string} direction - Direction demandée
    */
-  handleChangeDirection(connection, authManager, direction) {
-    const pseudo = authManager.getPseudo(connection);
+  handleChangeDirection(connection, direction) {
+    const pseudo = authManager.getPlayerPseudo(connection);
 
     if (!pseudo) {
       connection.sendUTF(JSON.stringify({

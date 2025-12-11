@@ -74,8 +74,9 @@
         <div class="app-container content-container">
             <h2 class="title" style="text-align: center;">Bienvenue <span id="playerNameDisplay"></span></h2>
 
-            <div class="btn-group">
-                <button id="btnJouer" class="btn-secondary">Jouer</button>
+            <div class="btn-group flex-column">
+                <button id="btnFindGame" class="btn-secondary">Partie rapide</button>
+                <button id="btnFindLobby" class="btn-secondary">Trouver un lobby</button>
                 <button id="btnVoirClassement" class="btn-secondary">Voir le classement</button>
             </div>
         </div>
@@ -87,7 +88,7 @@
         <div class="app-container content-container">
             <h2 class="title" style="text-align: center;">Choisir un mode de jeu</h2>
 
-            <div class="btn-group">
+            <div class="btn-group flex-column">
                 <button id="startSoloBtn" class="btn-secondary">Solo</button>
                 <button id="start2PlayersBtn" class="btn-secondary">2 joueurs</button>
                 <button id="start4PlayersBtn" class="btn-secondary">4 joueurs</button>
@@ -96,18 +97,75 @@
     </div>
 
     <!-- SALLE D'ATTENTE -->
-    <div id="view-lobby" class="view hidden">
+    <div id="view-queue" class="view hidden">
         <h1 class="page-title">TRON GAME</h1>
         <div class="app-container content-container">
-            <div class="lobby-waiting">
-                <p class="lobby-text">Recherche d'adversaire en cours</p>
-                <div class="lobby-dots">
+            <div class="queue-waiting">
+                <p class="queue-text">Recherche d'adversaire en cours</p>
+                <div class="queue-dots">
                     <span class="dot"></span>
                     <span class="dot"></span>
                     <span class="dot"></span>
                 </div>
                 <button id="btnLeaveQueue" class="btn-secondary">Quitter la file</button>
             </div>
+        </div>
+    </div>
+
+    <!-- LOBBY -->
+    <div id="view-lobby" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <div class="app-container list-container">
+            <h2 class="title" style="text-align: center;">Lobbies disponibles</h2>
+
+            <div class="btn-group">
+                <button id="btnBackFromLobby" class="btn-secondary">
+                    ⭠ Retour à l'accueil
+                </button>
+                <button id="btnCreateLobby" class="btn-primary">+ Créer un lobby</button>
+            </div>
+
+            <!-- Liste des lobbies -->
+            <div class="card">
+                <h3 class="title" style="margin-bottom: 15px;">Rejoindre un lobby</h3>
+                <div id="lobbyList" class="lobby-list">
+                    <p id="noLobbiesMessage" class="lobby-empty-message">Aucun lobby disponible pour le moment.</p>
+                </div>
+            </div>
+
+            <!-- Message d'erreur -->
+            <p id="lobbyMessage" class="message"></p>
+        </div>
+    </div>
+
+    <!-- LOBBY WAITING (salle d'attente du lobby) -->
+    <div id="view-lobby-waiting" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <div class="app-container content-container">
+            <h2 class="title" style="text-align: center;">Lobby</h2>
+
+            <!-- Code du lobby -->
+            <div class="lobby-code-display">
+                <span class="lobby-code-label">Code du lobby :</span>
+                <span id="lobbyCodeDisplay" class="lobby-code-value">XXXXX</span>
+            </div>
+
+            <!-- Liste des joueurs -->
+            <div class="card">
+                <h3 class="title" style="margin-bottom: 15px;">Joueurs (<span id="lobbyPlayerCount">0</span>/4)</h3>
+                <div id="lobbyPlayerList" class="lobby-player-list">
+                    <!-- Les joueurs seront ajoutés dynamiquement ici -->
+                </div>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="btn-group flex-column" style="margin-top: 20px;">
+                <button id="btnStartLobbyGame" class="btn-primary" disabled>Lancer la partie</button>
+                <button id="btnLeaveLobby" class="btn-secondary">Quitter le lobby</button>
+            </div>
+
+            <!-- Message -->
+            <p id="lobbyWaitingMessage" class="message"></p>
         </div>
     </div>
 
@@ -132,8 +190,9 @@
         <div class="app-container list-container">
             <h2 class="title" style="text-align: center;">CLASSEMENT</h2>
 
-            <button id="btnRetourAccueil" class="btn-secondary" style="width: auto; margin-bottom: 20px;">← Retour à
-                l'accueil</button>
+            <button id="btnRetourAccueil" class="btn-secondary" style="width: auto; margin-bottom: 20px;">
+                ⭠ Retour à l'accueil
+            </button>
 
             <!-- Sélecteur de mode de jeu -->
             <div class="card" style="margin-bottom: 20px;">

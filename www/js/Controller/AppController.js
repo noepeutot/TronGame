@@ -1,5 +1,4 @@
 import HomeView from "../View/HomeView.js";
-import LobbyView from "../View/LobbyView.js";
 import GameView from "../View/GameView.js";
 import LeaderboardView from "../View/LeaderboardView.js";
 import LoginView from "../View/LoginView.js";
@@ -11,6 +10,8 @@ import LoginController from "./LoginController.js";
 import RegisterController from "./RegisterController.js";
 import StartController from "./StartController.js";
 import LeaderboardController from "./LeaderboardController.js";
+import QueueController from "./QueueController.js";
+import LobbyController from "./LobbyController.js";
 
 /**
  * Contrôleur principal de l'application Tron.
@@ -20,7 +21,6 @@ export default class AppController {
     constructor() {
         // Instanciation de toutes les vues
         this.homeView = new HomeView();
-        this.lobbyView = new LobbyView();
         this.gameView = new GameView();
         this.leaderboardView = new LeaderboardView();
         this.loginView = new LoginView();
@@ -32,6 +32,8 @@ export default class AppController {
         this.registerController = new RegisterController(this);
         this.startController = new StartController(this);
         this.leaderboardController = new LeaderboardController(this);
+        this.queueController = new QueueController(this);
+        this.lobbyController = new LobbyController(this);
 
         this.gameController = null;  // Créé quand une partie démarre
         this.ws = null;              // Connexion WebSocket
@@ -45,12 +47,10 @@ export default class AppController {
      */
     init() {
         // Configurer les handlers des boutons de la page d'accueil
-        this.homeView.onPlayClick(() => this.showStart());
+        this.homeView.onFindGameClick(() => this.showStart());
+        this.homeView.onFindLobbyClick(() => this.showLobby());
         this.homeView.onLeaderboardClick(() => this.handleLeaderboardClick());
         this.leaderboardView.onBackClick(() => this.showHome());
-
-        // Handler pour quitter la file d'attente
-        this.lobbyView.onLeaveQueueClick(() => this.handleLeaveQueue());
 
         // Connexion au serveur
         this.setupWebSocket();
@@ -95,8 +95,14 @@ export default class AppController {
 
             // File d'attente et partie
             case "JOIN_QUEUE_SUCCESS":
-                this.navigate("lobby");  // Afficher le lobby
+                this.showQueue();  // Afficher la queue
                 break;
+            case "JOIN_QUEUE_ERROR":
+                console.error("[Queue] Erreur:", msg.data.message);
+                alert(msg.data.message);  // Afficher l'erreur à l'utilisateur
+                this.showHome();
+                break;
+
             case "GAME_STARTING":
                 this.showGameCountdown(msg.data);  // Lancer la partie
                 break;
@@ -105,6 +111,36 @@ export default class AppController {
             case "LEADERBOARD_SUCCESS":
                 // Passer le gameMode reçu au contrôleur
                 this.leaderboardController.updateLeaderboard(msg.data.players, msg.data.gameMode);
+                break;
+
+            // Lobby
+            case "LOBBIES_LIST":
+                this.lobbyController.updateLobbyList(msg.data.lobbies);
+                break;
+            case "CREATE_LOBBY_SUCCESS":
+                console.log("[Lobby] Créé avec le code:", msg.data.lobbyCode);
+                this.hideAllViews();
+                this.lobbyController.showWaitingRoom(msg.data.lobbyCode, true);  // true = hôte
+                break;
+            case "CREATE_LOBBY_ERROR":
+                this.lobbyController.showError(msg.data.message);
+                break;
+            case "JOIN_LOBBY_SUCCESS":
+                console.log("[Lobby] Rejoint le lobby:", msg.data.lobbyCode);
+                this.hideAllViews();
+                this.lobbyController.showWaitingRoom(msg.data.lobbyCode, false);  // false = pas hôte
+                break;
+            case "JOIN_LOBBY_ERROR":
+                this.lobbyController.showError(msg.data.message);
+                break;
+            case "LOBBY_UPDATE":
+                // Mise à jour des joueurs dans le lobby
+                this.lobbyController.updateLobbyData(msg.data);
+                break;
+            case "LOBBY_CLOSED":
+                // Le lobby a été fermé (hôte parti)
+                alert(msg.data.message || "Le lobby a été fermé.");
+                this.showLobby();
                 break;
 
             // Messages de jeu (TURN, COLLISION, GAME_END)
@@ -129,8 +165,9 @@ export default class AppController {
      * Cache toutes les vues de l'application.
      */
     hideAllViews() {
-        [this.homeView, this.lobbyView, this.gameView, this.leaderboardView,
-        this.loginView, this.registerView, this.startView].forEach(v => v.hide());
+        [this.homeView, this.queueController.view, this.gameView, this.leaderboardView,
+        this.loginView, this.registerView, this.startView, this.lobbyController.view,
+        this.lobbyController.waitingView].forEach(v => v.hide());
     }
 
     // --- Méthodes de navigation vers les différentes vues ---
@@ -139,6 +176,8 @@ export default class AppController {
     showRegister() { this.hideAllViews(); this.registerController.show(); }
     showStart() { this.hideAllViews(); this.startController.show(); }
     showHome() { this.homeView.setPlayerName(this.playerName); this.navigate("home"); }
+    showQueue() { this.hideAllViews(); this.queueController.show(); }
+    showLobby() { this.hideAllViews(); this.lobbyController.show(); }
     showLeaderboard() {
         this.hideAllViews();
         this.leaderboardController.show();
@@ -161,14 +200,6 @@ export default class AppController {
      */
     requestLeaderboard(gameMode) {
         this.sendMessage({ type: "LEADERBOARD", gameMode });
-    }
-
-    /**
-     * Quitte la file d'attente et retourne à l'accueil.
-     */
-    handleLeaveQueue() {
-        this.sendMessage({ type: "LEAVE_QUEUE" });
-        this.showHome();
     }
 
     /**

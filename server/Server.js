@@ -13,15 +13,17 @@ const { getLeaderboard } = require("./services/playerService.js");
 const AuthManager = require("./managers/AuthManager.js");
 const QueueManager = require("./managers/QueueManager.js");
 const GameManager = require("./managers/GameManager.js");
+const LobbyManager = require("./managers/LobbyManager.js");
 
 // Connexion à MongoDB
 connectDB();
 
 // Création du serveur HTTP
 const server = http.createServer();
-const authManager = new AuthManager();
+const authManager = AuthManager.getInstance();
+const gameManager = GameManager.getInstance();
 const queueManager = new QueueManager();
-const gameManager = new GameManager();
+const lobbyManager = new LobbyManager();
 
 // Démarrage du serveur
 server.listen(9898, () => console.log("[Server] Écoute sur le port 9898"));
@@ -57,20 +59,27 @@ wsServer.on('request', function (request) {
 
                 // === FILE D'ATTENTE ===
                 case "JOIN_QUEUE":
-                    const gameData = queueManager.handleJoinQueue(connection, authManager, gameManager, data.gameMode);
+                    const gameData = queueManager.handleJoinQueue(connection, data.gameMode);
                     if (gameData) {
                         gameManager.createGame(gameData.players, gameData.gameMode);
                     }
                     break;
 
+                case "CREATE_LOBBY":
+                    const lobbyData = lobbyManager.createLobby(connection);
+                    break;
+
+                case "JOIN_LOBBY":
+
+
                 case "LEAVE_QUEUE":
-                    const pseudo = authManager.getPseudo(connection);
+                    const pseudo = authManager.getPlayerPseudo(connection);
                     if (pseudo) queueManager.removePlayer(pseudo);
                     break;
 
                 // === JEU ===
                 case "CHANGE_DIRECTION":
-                    gameManager.handleChangeDirection(connection, authManager, data.direction);
+                    gameManager.handleChangeDirection(connection, data.direction);
                     break;
             }
         } catch (error) {
