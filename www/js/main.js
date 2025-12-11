@@ -5,8 +5,8 @@ import AppController from './Controller/AppController.js';
  * Initialise le contrôleur principal une fois le DOM chargé.
  */
 window.addEventListener("DOMContentLoaded", () => {
-    // Créer et initialiser le contrôleur principal
-    const app = new AppController();
+    // Obtenir l'instance unique du contrôleur principal (Singleton)
+    const app = AppController.getInstance();
 
     console.log("Application Tron initialisée");
 });

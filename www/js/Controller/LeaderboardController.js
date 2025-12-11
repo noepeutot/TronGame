@@ -1,21 +1,26 @@
 import LeaderboardView from '../View/LeaderboardView.js';
+import AppController from './AppController.js';
 
 /**
  * Contrôleur pour la gestion du classement des joueurs.
  * Gère l'affichage paginé du leaderboard avec filtrage par mode de jeu.
  */
 export default class LeaderboardController {
-    /**
-     * @param {AppController} appController - Référence vers le contrôleur principal
-     */
-    constructor(appController) {
-        this.appController = appController;
+    constructor() {
         this.view = new LeaderboardView();
         this.leaderboard = [];
         this.currentPage = 1;
         this.rowsPerPage = 10;
         this.currentMode = 'FOUR_PLAYERS';  // Mode par défaut
         this.setupEventHandlers();
+    }
+
+    /**
+     * Récupère l'instance du contrôleur principal.
+     * @returns {AppController} Instance singleton d'AppController
+     */
+    get appController() {
+        return AppController.getInstance();
     }
 
     /**

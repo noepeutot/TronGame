@@ -16,8 +16,20 @@ import LobbyController from "./LobbyController.js";
 /**
  * Contrôleur principal de l'application Tron.
  * Orchestration de toutes les vues et gestion de la WebSocket.
+ * Implémenté en singleton pour un accès global.
  */
 export default class AppController {
+    /**
+     * Récupère l'instance unique d'AppController.
+     * @returns {AppController} Instance singleton
+     */
+    static getInstance() {
+        if (!AppController.instance) {
+            AppController.instance = new AppController();
+        }
+        return AppController.instance;
+    }
+
     constructor() {
         // Instanciation de toutes les vues
         this.homeView = new HomeView();
@@ -28,12 +40,12 @@ export default class AppController {
         this.startView = new StartView();
 
         // Instanciation des contrôleurs de vues
-        this.loginController = new LoginController(this);
-        this.registerController = new RegisterController(this);
-        this.startController = new StartController(this);
-        this.leaderboardController = new LeaderboardController(this);
-        this.queueController = new QueueController(this);
-        this.lobbyController = new LobbyController(this);
+        this.loginController = new LoginController();
+        this.registerController = new RegisterController();
+        this.startController = new StartController();
+        this.leaderboardController = new LeaderboardController();
+        this.queueController = new QueueController();
+        this.lobbyController = new LobbyController();
 
         this.gameController = null;  // Créé quand une partie démarre
         this.ws = null;              // Connexion WebSocket

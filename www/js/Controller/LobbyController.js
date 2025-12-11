@@ -1,16 +1,13 @@
 import LobbyView from "../View/LobbyView.js";
 import LobbyWaitingView from "../View/LobbyWaitingView.js";
+import AppController from "./AppController.js";
 
 /**
  * Contrôleur pour la gestion des lobbies.
  * Gère l'affichage, la création et la jonction aux lobbies.
  */
 export default class LobbyController {
-    /**
-     * @param {AppController} appController - Référence vers le contrôleur principal
-     */
-    constructor(appController) {
-        this.appController = appController;
+    constructor() {
         this.view = new LobbyView();
         this.waitingView = new LobbyWaitingView();
 
@@ -18,6 +15,14 @@ export default class LobbyController {
         this.isHost = false;
 
         this.setupEventHandlers();
+    }
+
+    /**
+     * Récupère l'instance du contrôleur principal.
+     * @returns {AppController} Instance singleton d'AppController
+     */
+    get appController() {
+        return AppController.getInstance();
     }
 
     /**

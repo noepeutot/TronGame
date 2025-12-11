@@ -1,17 +1,22 @@
 import StartView from "../View/StartView.js";
+import AppController from "./AppController.js";
 
 /**
  * Contrôleur pour la sélection du mode de jeu.
  * Gère les clics sur les boutons de mode (Solo, 2 joueurs, 4 joueurs).
  */
 export default class StartController {
-  /**
-   * @param {AppController} appController - Référence vers le contrôleur principal
-   */
-  constructor(appController) {
-    this.appController = appController;
+  constructor() {
     this.view = new StartView();
     this.setupEventHandlers();
+  }
+
+  /**
+   * Récupère l'instance du contrôleur principal.
+   * @returns {AppController} Instance singleton d'AppController
+   */
+  get appController() {
+    return AppController.getInstance();
   }
 
   /**

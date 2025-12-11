@@ -1,17 +1,22 @@
 import RegisterView from "../View/RegisterView.js";
+import AppController from "./AppController.js";
 
 /**
  * Contrôleur pour la gestion de l'inscription utilisateur.
  * Gère la validation des champs et l'envoi des requêtes d'inscription au serveur.
  */
 export default class RegisterController {
-  /**
-   * @param {AppController} appController - Référence vers le contrôleur principal
-   */
-  constructor(appController) {
-    this.appController = appController;
+  constructor() {
     this.view = new RegisterView();
     this.setupEventHandlers();
+  }
+
+  /**
+   * Récupère l'instance du contrôleur principal.
+   * @returns {AppController} Instance singleton d'AppController
+   */
+  get appController() {
+    return AppController.getInstance();
   }
 
   /**

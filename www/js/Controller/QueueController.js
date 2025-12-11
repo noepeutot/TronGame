@@ -1,17 +1,22 @@
 import QueueView from "../View/QueueView.js";
+import AppController from "./AppController.js";
 
 /**
  * Contrôleur pour la file d'attente (queue).
  * Gère l'affichage de la file d'attente et la possibilité de la quitter.
  */
 export default class QueueController {
-    /**
-     * @param {AppController} appController - Référence vers le contrôleur principal
-     */
-    constructor(appController) {
-        this.appController = appController;
+    constructor() {
         this.view = new QueueView();
         this.setupEventHandlers();
+    }
+
+    /**
+     * Récupère l'instance du contrôleur principal.
+     * @returns {AppController} Instance singleton d'AppController
+     */
+    get appController() {
+        return AppController.getInstance();
     }
 
     /**

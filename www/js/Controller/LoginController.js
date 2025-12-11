@@ -1,17 +1,22 @@
 import LoginView from "../View/LoginView.js";
+import AppController from "./AppController.js";
 
 /**
  * Contrôleur pour la gestion de la connexion utilisateur.
  * Gère la validation des champs et l'envoi des requêtes de login au serveur.
  */
 export default class LoginController {
-  /**
-   * @param {AppController} appController - Référence vers le contrôleur principal
-   */
-  constructor(appController) {
-    this.appController = appController;
+  constructor() {
     this.view = new LoginView();
     this.setupEventHandlers();
+  }
+
+  /**
+   * Récupère l'instance du contrôleur principal.
+   * @returns {AppController} Instance singleton d'AppController
+   */
+  get appController() {
+    return AppController.getInstance();
   }
 
   /**
