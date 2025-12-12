@@ -185,6 +185,40 @@
         </div>
     </div>
 
+    <!-- ÉCRAN DE FIN DE PARTIE -->
+    <div id="end-screen" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <div class="app-container content-container">
+            <h2 class="title">Fin de la partie</h2>
+
+            <!-- MULTI  : affichage du pseudo du vainqueur et classement -->
+            <h3 id="winner-title" class="subtitle">Vainqueur : <span id="winner-name"></span></h3>
+
+            <div id="end-ranking-wrapper">
+                <h3 class="title">Classement</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rang</th>
+                            <th>Pseudo</th>
+                            <th>Score</th>
+                            <th>Kill(s)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="end-ranking-body"></tbody>
+                </table>
+            </div>
+
+            <!-- SOLO : juste le score de la personne -->
+            <h3 id="solo-score" class="subtitle" style="display:none;"></h3>
+            <br/>
+            <div class="btn-group">
+                <button id="btn-replay" class="btn-secondary">Rejouer</button>
+                <button id="btn-menu" class="btn-secondary">Retour au menu</button>
+            </div>
+        </div>
+    </div>
+
     <script type="module" src="./js/main.js"></script>
 </body>
 

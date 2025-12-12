@@ -47,4 +47,66 @@ async function addGame(playersData, gameMode) {
   };
 }
 
-module.exports = { addGame };
+/**
+ * Récupère l'historique des parties d'un joueur (solo + multi).
+ * Une partie est affichée si le joueur a participé à la partie.
+ * @param {string} pseudo - Pseudo du joueur connecté
+ * @returns {Promise<Object>} Résultat {type, data}
+ */
+async function getPlayerHistory(pseudo) {
+  const player = await Player.findOne({
+    pseudo_lower: pseudo.toLowerCase()
+  });
+
+  if (!player) {
+    return {
+      type: "PLAYER_HISTORY_ERROR",
+      data: { message: "Joueur introuvable." }
+    };
+  }
+
+  const games = await Game.find({
+    "players.player": player._id
+  })
+    .sort({ date: -1 })
+    .populate("players.player", "pseudo")
+    .lean();
+
+  const history = games.map(game => {
+    // Infos communes
+    const base = {
+      date: game.date,
+      gameMode: game.gameMode
+    };
+
+    // SOLO → score du joueur connecté uniquement
+    if (game.gameMode === "SOLO") {
+      const me = game.players.find(
+        p => p.player._id.toString() === player._id.toString()
+      );
+
+      return {
+        ...base,
+        score: me?.score ?? 0
+      };
+    }
+
+    // MULTI → tous les joueurs
+    return {
+      ...base,
+      players: game.players.map(p => ({
+        pseudo: p.player.pseudo,
+        score: p.score,
+        winner: p.winner
+      }))
+    };
+  });
+
+  return {
+    type: "PLAYER_HISTORY",
+    data: history
+  };
+}
+
+
+module.exports = { addGame, getPlayerHistory };

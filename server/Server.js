@@ -55,6 +55,12 @@ wsServer.on('request', function (request) {
                     connection.sendUTF(JSON.stringify(await getLeaderboard(data.gameMode)));
                     break;
 
+                // === HISTORIQUE DES PARTIES ===
+                case "PLAYER_HISTORY":
+                    // Récupérer l'historique des parties du joueur
+                    connection.sendUTF(JSON.stringify(await getPlayerHistory(message.pseudo)));
+                    break;
+
                 // === FILE D'ATTENTE ===
                 case "JOIN_QUEUE":
                     const gameData = queueManager.handleJoinQueue(connection, authManager, gameManager, data.gameMode);

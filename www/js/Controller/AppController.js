@@ -5,12 +5,14 @@ import LeaderboardView from "../View/LeaderboardView.js";
 import LoginView from "../View/LoginView.js";
 import RegisterView from "../View/RegisterView.js";
 import StartView from "../View/StartView.js";
+import EndGameView from "../View/EndGameView.js";
 
 import GameController from "./GameController.js";
 import LoginController from "./LoginController.js";
 import RegisterController from "./RegisterController.js";
 import StartController from "./StartController.js";
 import LeaderboardController from "./LeaderboardController.js";
+import EndGameController from "./EndGameController.js";
 
 /**
  * Contrôleur principal de l'application Tron.
@@ -26,12 +28,16 @@ export default class AppController {
         this.loginView = new LoginView();
         this.registerView = new RegisterView();
         this.startView = new StartView();
+        this.endGameView = new EndGameView();
 
         // Instanciation des contrôleurs de vues
         this.loginController = new LoginController(this);
         this.registerController = new RegisterController(this);
         this.startController = new StartController(this);
         this.leaderboardController = new LeaderboardController(this);
+        this.endGameController = new EndGameController(this, this.endGameView);
+
+        this.gameMode = null;           // Mode de jeu sélectionné
 
         this.gameController = null;  // Créé quand une partie démarre
         this.ws = null;              // Connexion WebSocket
@@ -130,7 +136,7 @@ export default class AppController {
      */
     hideAllViews() {
         [this.homeView, this.lobbyView, this.gameView, this.leaderboardView,
-        this.loginView, this.registerView, this.startView].forEach(v => v.hide());
+        this.loginView, this.registerView, this.startView, this.endGameView].forEach(v => v.hide());
     }
 
     // --- Méthodes de navigation vers les différentes vues ---
@@ -181,7 +187,11 @@ export default class AppController {
         this.gameView.setPlayerName(this.playerName);
 
         // Créer le contrôleur de jeu et l'initialiser
-        this.gameController = new GameController(this.gameView, this.ws);
+        this.gameController = new GameController(
+            this.gameView,
+            this.ws,
+            this.endGameController
+            );
         this.gameController.startFromServer(data);
 
         // Calculer le délai jusqu'au startTime du serveur
@@ -215,6 +225,37 @@ export default class AppController {
         };
         update();
     }
+
+    setGameMode(mode) {
+        this.gameMode = mode;
+    }
+
+    getGameMode() {
+        return this.gameMode;
+    }
+
+    resetGameMode() {
+        this.gameMode = null;
+    }
+
+    goToHome() {
+        this.hideAllViews();
+        this.homeView.setPlayerName(this.playerName);
+        this.homeView.show();
+    }
+
+    restartGame(mode) {
+        this.cleanGame();
+        this.setGameMode(mode);
+
+        if (mode === "SOLO") {
+            this.startSoloGame();
+        } else {
+            this.navigate("lobby");
+            this.sendMessage({ type: "JOIN_QUEUE", gameMode: mode });
+        }
+    }
+
 
     /**
      * Envoie un message au serveur via WebSocket.

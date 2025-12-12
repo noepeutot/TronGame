@@ -16,8 +16,9 @@ export default class GameController {
      * Crée le contrôleur de jeu.
      * @param {Object} gameView - Vue du jeu (contient le canvas et les méthodes d'affichage)
      * @param {WebSocket} websocket - Connexion WebSocket au serveur
-     */
-    constructor(gameView, websocket) {
+     * @param {Object} endGameController - Contrôleur de l'écran de fin de jeu
+    */
+    constructor(gameView, websocket, endGameController) {
         this.gameView = gameView;
         this.ws = websocket;
         this.game = null;               // Instance du modèle Game
@@ -27,6 +28,8 @@ export default class GameController {
         this.isRunning = false;         // État de la boucle de jeu
         this.tickRate = 200;            // Intervalle entre ticks (ms)
         this.lastUpdateTime = 0;        // Timestamp du dernier update
+        this.endGameController = endGameController; // Contrôleur de l'écran de fin de jeu
+
     }
 
     /**
@@ -148,8 +151,8 @@ export default class GameController {
                 // Fin de partie
                 this.stop();
 
-                // TODO : Afficher le gagnant et le classement
-                console.log(msg.data); // A supprimer
+                // Afficher le gagnant et le classement
+                this.endGameController.show(msg.data); // console.log(msg.data);
                 break;
         }
     }
