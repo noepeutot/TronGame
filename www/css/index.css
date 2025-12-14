@@ -255,6 +255,40 @@ h3.title {
     font-weight: bold;
 }
 
+/* Onglets de navigation (style tabs) */
+.tabs-header {
+    display: flex;
+    border-bottom: 2px solid var(--color-primary);
+    margin-bottom: 20px;
+    gap: 0;
+}
+
+.tab-btn {
+    flex: 1;
+    padding: 15px 30px;
+    background: transparent;
+    color: var(--color-primary);
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 1.3em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-family: fantasy;
+    letter-spacing: 1px;
+}
+
+.tab-btn:hover {
+    background: rgba(0, 255, 255, 0.1);
+}
+
+.tab-btn.active {
+    color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+    background: rgba(0, 255, 255, 0.15);
+    box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+}
+
 
 /* ============================================================
    MESSAGES & LIENS
@@ -359,6 +393,26 @@ h3.title {
     overflow-x: auto;
 }
 
+/* Scrollbar personnalisée pour le tableau */
+.table-wrapper::-webkit-scrollbar {
+    height: 12px;
+}
+
+.table-wrapper::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 10px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb {
+    background: rgba(0, 255, 255, 0.3);
+    border-radius: 10px;
+    border: 2px solid rgba(0, 0, 0, 0.5);
+}
+
+.table-wrapper::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 255, 255, 0.5);
+}
+
 table {
     width: 100%;
     border-collapse: collapse;
@@ -377,6 +431,20 @@ table td {
 table th {
     background: rgba(0, 255, 255, 0.1);
     font-weight: bold;
+}
+
+/* En-têtes inclinés pour l'historique */
+table th.rotated-header {
+    height: 80px;
+    white-space: nowrap;
+    vertical-align: bottom;
+    padding: 5px 5px 5px 15px;
+}
+
+table th.rotated-header > div {
+    transform: rotate(-45deg);
+    width: 30px;
+    transform-origin: bottom left;
 }
 
 table tr:hover {

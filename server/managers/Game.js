@@ -222,9 +222,9 @@ class Game {
     const POINTS_PER_KILL = 100;
     const WINNER_BONUS = 200;
 
-    // Déterminer le gagnant : le dernier survivant
+    // Déterminer le gagnant : le dernier survivant (seulement en mode multijoueur)
     const lastSurvivor = this.players.find(p => p.alive);
-    if (lastSurvivor) {
+    if (lastSurvivor && this.gameMode !== 'SOLO') {
       lastSurvivor.winner = true;
     }
 
@@ -234,10 +234,10 @@ class Game {
       const survivalEnd = p.alive ? this.endTime : (p.deathTime || this.endTime);
       const survivalTime = Math.floor((survivalEnd - this.startTime) / 1000);
 
-      // Score = survie + kills + bonus gagnant
+      // Score = survie + kills + bonus gagnant (pas de bonus en SOLO)
       p.score = (survivalTime * POINTS_PER_SECOND)
         + (p.kills * POINTS_PER_KILL)
-        + (p.winner ? WINNER_BONUS : 0);
+        + (p.winner && this.gameMode !== 'SOLO' ? WINNER_BONUS : 0);
     });
 
     // Classement : survivants d'abord, puis par score décroissant
@@ -258,11 +258,17 @@ class Game {
 
     // Sauvegarder la partie en base de données
     try {
-      const playersData = ranking.map(p => ({
-        pseudo: p.pseudo,
-        score: p.score,
-        winner: p.winner || false
-      }));
+      const playersData = ranking.map(p => {
+        const playerData = {
+          pseudo: p.pseudo,
+          score: p.score
+        };
+        // En mode multijoueur, ajouter le winner
+        if (this.gameMode !== 'SOLO') {
+          playerData.winner = p.winner || false;
+        }
+        return playerData;
+      });
       await addGame(playersData, this.gameMode);
       console.log(`[Game ${this.gameId}] Sauvegardée en BD (mode: ${this.gameMode})`);
     } catch (error) {

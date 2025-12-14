@@ -117,6 +117,15 @@ export default class AppController {
                 this.leaderboardController.updateLeaderboard(msg.data.players, msg.data.gameMode);
                 break;
 
+            // Historique des parties
+            case "PLAYER_HISTORY":
+                this.leaderboardController.updateHistory(msg.data);
+                break;
+            case "PLAYER_HISTORY_ERROR":
+                console.error("Erreur historique:", msg.data.message);
+                this.leaderboardController.updateHistory([]);
+                break;
+
             // Messages de jeu (TURN, COLLISION, GAME_END)
             default:
                 if (this.gameController) {
@@ -151,6 +160,8 @@ export default class AppController {
     showHome() { this.homeView.setPlayerName(this.playerName); this.navigate("home"); }
     showLeaderboard() {
         this.hideAllViews();
+        // Réinitialiser l'historique pour forcer le rechargement
+        this.leaderboardController.resetHistory();
         this.leaderboardController.show();
         this.leaderboardController.displayLeaderboard();
     }
@@ -171,6 +182,13 @@ export default class AppController {
      */
     requestLeaderboard(gameMode) {
         this.sendMessage({ type: "LEADERBOARD", gameMode });
+    }
+
+    /**
+     * Demande l'historique des parties du joueur connecté.
+     */
+    requestPlayerHistory() {
+        this.sendMessage({ type: "PLAYER_HISTORY", pseudo: this.playerName });
     }
 
     /**

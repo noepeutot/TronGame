@@ -15,6 +15,12 @@ export default class LeaderboardController {
         this.currentPage = 1;
         this.rowsPerPage = 10;
         this.currentMode = 'FOUR_PLAYERS';  // Mode par défaut
+        this.currentTab = 'classement';     // Onglet par défaut
+        this.fullHistory = [];              // Historique complet des parties
+        this.history = [];                  // Historique filtré par mode
+        this.historyMode = 'SOLO';          // Mode de filtrage de l'historique
+        this.historyPage = 1;               // Page courante de l'historique
+        this.historyRowsPerPage = 10;      // Lignes par page pour l'historique
         this.setupEventHandlers();
     }
 
@@ -26,6 +32,12 @@ export default class LeaderboardController {
 
         // Gestionnaire du changement de mode
         this.view.onModeChange((mode) => this.handleModeChange(mode));
+
+        // Gestionnaire du changement d'onglet
+        this.view.onTabChange((tab) => this.handleTabChange(tab));
+
+        // Gestionnaire du changement de mode d'historique
+        this.view.onHistoryModeChange((mode) => this.handleHistoryModeChange(mode));
     }
 
     /**
@@ -40,10 +52,59 @@ export default class LeaderboardController {
     }
 
     /**
+     * Gère le changement d'onglet.
+     * @param {string} tab - Onglet sélectionné (classement ou historique)
+     */
+    handleTabChange(tab) {
+        this.currentTab = tab;
+        
+        if (tab === 'classement') {
+            this.view.showClassementSection();
+        } else if (tab === 'historique') {
+            this.view.showHistoriqueSection();
+            // Toujours recharger l'historique pour avoir les dernières parties
+            this.appController.requestPlayerHistory();
+        }
+    }
+
+    /**
+     * Réinitialise l'historique pour forcer le rechargement.
+     */
+    resetHistory() {
+        this.fullHistory = [];
+        this.history = [];
+        this.historyPage = 1;
+    }
+
+    /**
+     * Gère le changement de mode de filtrage de l'historique.
+     * @param {string} mode - Mode sélectionné (SOLO, TWO_PLAYERS, FOUR_PLAYERS, ALL)
+     */
+    handleHistoryModeChange(mode) {
+        this.historyMode = mode;
+        this.filterHistory();
+        this.historyPage = 1;
+        this.displayPaginatedHistory();
+    }
+
+    /**
+     * Filtre l'historique selon le mode sélectionné.
+     */
+    filterHistory() {
+        this.history = this.fullHistory.filter(game => game.gameMode === this.historyMode);
+    }
+
+    /**
      * Affiche la vue du classement.
      */
     show() {
         this.view.show();
+        // Afficher la section par défaut
+        if (this.currentTab === 'classement') {
+            this.view.showClassementSection();
+        } else {
+            this.view.showHistoriqueSection();
+        }
     }
 
     /**
@@ -78,7 +139,7 @@ export default class LeaderboardController {
     displayLeaderboard() {
         const playerName = this.appController.playerName;
         const playerRank = this.leaderboard.find(p => p.pseudo === playerName);
-        this.view.displayPlayerRank(playerRank);
+        this.view.displayPlayerRank(playerRank, this.currentMode);
         this.displayPaginatedLeaderboard();
     }
 
@@ -89,7 +150,7 @@ export default class LeaderboardController {
         const start = (this.currentPage - 1) * this.rowsPerPage;
         const pageData = this.leaderboard.slice(start, start + this.rowsPerPage);
 
-        this.view.displayLeaderboard(pageData);
+        this.view.displayLeaderboard(pageData, this.currentMode);
 
         const totalPages = Math.ceil(this.leaderboard.length / this.rowsPerPage);
         this.view.displayPagination(
@@ -97,6 +158,57 @@ export default class LeaderboardController {
             totalPages,
             () => { this.currentPage--; this.displayPaginatedLeaderboard(); },
             () => { this.currentPage++; this.displayPaginatedLeaderboard(); }
+        );
+    }
+
+    /**
+     * Gère le changement de mode de filtrage de l'historique.
+     * @param {string} mode - Mode sélectionné (SOLO, TWO_PLAYERS, FOUR_PLAYERS, ALL)
+     */
+    handleHistoryModeChange(mode) {
+        this.historyMode = mode;
+        this.filterHistory();
+        this.historyPage = 1;
+        this.displayPaginatedHistory();
+    }
+
+    /**
+     * Filtre l'historique selon le mode sélectionné.
+     */
+    filterHistory() {
+        if (this.historyMode === 'ALL') {
+            this.history = this.fullHistory;
+        } else {
+            this.history = this.fullHistory.filter(game => game.gameMode === this.historyMode);
+        }
+    }
+
+    /**
+     * Met à jour l'historique des parties.
+     * @param {Array} historyData - Données de l'historique
+     */
+    updateHistory(historyData) {
+        this.fullHistory = historyData;
+        this.filterHistory();
+        this.historyPage = 1;
+        this.displayPaginatedHistory();
+    }
+
+    /**
+     * Affiche l'historique avec pagination.
+     */
+    displayPaginatedHistory() {
+        const start = (this.historyPage - 1) * this.historyRowsPerPage;
+        const pageData = this.history.slice(start, start + this.historyRowsPerPage);
+
+        this.view.displayHistory(pageData, this.historyMode);
+
+        const totalPages = Math.ceil(this.history.length / this.historyRowsPerPage);
+        this.view.displayHistoryPagination(
+            this.historyPage,
+            totalPages,
+            () => { this.historyPage--; this.displayPaginatedHistory(); },
+            () => { this.historyPage++; this.displayPaginatedHistory(); }
         );
     }
 }

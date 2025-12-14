@@ -8,7 +8,7 @@ const WebSocketServer = require("websocket").server;
 // Configuration et services
 const connectDB = require("./config/db.js");
 const { getLeaderboard } = require("./services/playerService.js");
-const { addGame } = require("./services/gameService.js");
+const { addGame, getPlayerHistory } = require("./services/gameService.js");
 
 // Gestionnaires
 const AuthManager = require("./managers/AuthManager.js");
@@ -59,7 +59,7 @@ wsServer.on('request', function (request) {
                 // === HISTORIQUE DES PARTIES ===
                 case "PLAYER_HISTORY":
                     // Récupérer l'historique des parties du joueur
-                    connection.sendUTF(JSON.stringify(await getPlayerHistory(message.pseudo)));
+                    connection.sendUTF(JSON.stringify(await getPlayerHistory(data.pseudo)));
                     break;
 
                 // === FILE D'ATTENTE ===

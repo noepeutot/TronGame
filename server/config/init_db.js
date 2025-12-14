@@ -28,14 +28,14 @@ const examplePlayers = [
  * Chaque objet contient le gameMode et la liste des joueurs avec leurs scores.
  */
 const exampleGames = [
-  // Parties SOLO
+  // Parties SOLO (pas de winner en solo)
   {
     gameMode: "SOLO",
-    players: [{ pseudo: "player1", score: 320, winner: true }]
+    players: [{ pseudo: "player1", score: 320 }]
   },
   {
     gameMode: "SOLO",
-    players: [{ pseudo: "player2", score: 150, winner: true }]
+    players: [{ pseudo: "player2", score: 150 }]
   },
   // Parties 2 PLAYERS
   {
@@ -90,18 +90,23 @@ async function createGamesFromPseudos(gamesData) {
       }
 
       // Ajout des joueurs pour la partie
-      playersDocs.push({
+      const playerDoc = {
         player: player._id,
-        score: p.score,
-        winner: p.winner,
-      });
+        score: p.score
+      };
+      // En mode SOLO, on n'ajoute pas le champ winner (pas de concept de victoire)
+      if (gameData.gameMode !== 'SOLO' && p.winner !== undefined) {
+        playerDoc.winner = p.winner;
+      }
+      playersDocs.push(playerDoc);
 
       // Mise à jour des stats du joueur pour ce mode
       const mode = gameData.gameMode;
       if (player.stats && player.stats[mode]) {
         player.stats[mode].games_played += 1;
         player.stats[mode].score_total += p.score;
-        if (p.winner) player.stats[mode].games_won += 1;
+        // En mode SOLO, il n'y a pas de concept de victoire
+        if (p.winner && mode !== 'SOLO') player.stats[mode].games_won += 1;
       }
 
       await player.save();

@@ -49,7 +49,7 @@ export default class GameView {
      */
     updateScore(score) {
         if (this.scoreElement) {
-            this.scoreElement.textContent = `Score: ${score}`;
+            this.scoreElement.textContent = score;
         }
     }
 
@@ -59,7 +59,7 @@ export default class GameView {
     reset() {
         // Réinitialiser immédiatement le score affiché à 0
         if (this.scoreElement) {
-            this.scoreElement.textContent = `Score: 0`;
+            this.scoreElement.textContent = '0';
         }
         // Réinitialiser le canvas
         const ctx = this.canvas.getContext('2d');

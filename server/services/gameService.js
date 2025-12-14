@@ -21,13 +21,19 @@ async function addGame(playersData, gameMode) {
     if (!player) continue;
 
     // Préparer les données pour la partie
-    playersDocs.push({ player: player._id, score: p.score, winner: p.winner });
+    const playerDoc = { player: player._id, score: p.score };
+    // En mode SOLO, on n'ajoute pas le champ winner (pas de concept de victoire)
+    if (gameMode !== 'SOLO') {
+      playerDoc.winner = p.winner;
+    }
+    playersDocs.push(playerDoc);
 
     // Mise à jour des statistiques du joueur pour ce mode
     if (player.stats && player.stats[gameMode]) {
       player.stats[gameMode].games_played += 1;
       player.stats[gameMode].score_total += p.score;
-      if (p.winner) player.stats[gameMode].games_won += 1;
+      // En mode SOLO, il n'y a pas de concept de victoire
+      if (p.winner && gameMode !== 'SOLO') player.stats[gameMode].games_won += 1;
     }
 
     await player.save();
