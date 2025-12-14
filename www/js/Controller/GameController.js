@@ -62,6 +62,14 @@ export default class GameController {
                 localPlayerData.direction
             );
 
+            // Réinitialiser le score du joueur local
+            const localPlayer = this.game.getLocalPlayer();
+            localPlayer.score = 0;
+            localPlayer.kills = 0;
+            
+            // Mettre à jour l'affichage du score immédiatement
+            this.gameView.updateScore(0);
+
             // Créer le contrôleur d'inputs pour le joueur local
             // Note : Le PlayerController envoie CHANGE_DIRECTION au serveur,
             // mais n'applique PAS le virage localement. On attend TURN du serveur.
@@ -74,7 +82,12 @@ export default class GameController {
             // Ajouter les joueurs distants (adversaires)
             gameData.players.forEach(p => {
                 if (p.pseudo !== this.playerName) {
-                    this.game.addRemotePlayer(p.pseudo, p.color, p.position.x, p.position.y, p.direction);
+                    const remotePlayer = this.game.addRemotePlayer(p.pseudo, p.color, p.position.x, p.position.y, p.direction);
+                    // Réinitialiser aussi les scores des joueurs distants
+                    if (remotePlayer) {
+                        remotePlayer.score = 0;
+                        remotePlayer.kills = 0;
+                    }
                 }
             });
         }

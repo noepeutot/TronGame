@@ -8,6 +8,7 @@ const WebSocketServer = require("websocket").server;
 // Configuration et services
 const connectDB = require("./config/db.js");
 const { getLeaderboard } = require("./services/playerService.js");
+const { addGame } = require("./services/gameService.js");
 
 // Gestionnaires
 const AuthManager = require("./managers/AuthManager.js");
@@ -69,9 +70,49 @@ wsServer.on('request', function (request) {
                     }
                     break;
 
-                case "LEAVE_QUEUE":
-                    const pseudo = authManager.getPseudo(connection);
-                    if (pseudo) queueManager.removePlayer(pseudo);
+                case "LEAVE_GAME":
+                    const leavePseudo = authManager.getPseudo(connection);
+                    if (leavePseudo) {
+                        const gameId = gameManager.playerToGame.get(leavePseudo);
+                        if (gameId) {
+                            const game = gameManager.games.get(gameId);
+                            if (game && game.state === "PLAYING") {
+                                game.state = "FINISHED";
+                                game.endTime = Date.now();
+                                if (game.tickInterval) clearInterval(game.tickInterval);
+
+                                // Calculer le classement
+                                const lastSurvivor = game.players.find(p => p.alive);
+                                if (lastSurvivor) lastSurvivor.winner = true;
+                                game.players.forEach(p => {
+                                    const survivalEnd = p.alive ? game.endTime : (p.deathTime || game.endTime);
+                                    const survivalTime = Math.floor((survivalEnd - game.startTime) / 1000);
+                                    p.score = (survivalTime * 10) + (p.kills * 100) + (p.winner ? 200 : 0);
+                                });
+                                const ranking = [...game.players].sort((a, b) => {
+                                    if (a.alive !== b.alive) return b.alive - a.alive;
+                                    return b.score - a.score;
+                                });
+
+                                game.broadcastGameEnd(ranking);
+
+                                gameManager.cleanupGame(gameId);
+
+                                // Sauvegarder en BD après nettoyage
+                                try {
+                                    const playersData = ranking.map(p => ({
+                                        pseudo: p.pseudo,
+                                        score: p.score,
+                                        winner: p.winner || false
+                                    }));
+                                    await addGame(playersData, game.gameMode);
+                                    console.log(`[Game ${game.gameId}] Terminée manuellement`);
+                                } catch (error) {
+                                    console.error('[Server] Erreur sauvegarde BD:', error);
+                                }
+                            }
+                        }
+                    }
                     break;
 
                 // === JEU ===

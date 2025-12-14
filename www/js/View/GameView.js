@@ -49,7 +49,21 @@ export default class GameView {
      */
     updateScore(score) {
         if (this.scoreElement) {
-            this.scoreElement.textContent = score;
+            this.scoreElement.textContent = `Score: ${score}`;
         }
+    }
+
+    /**
+     * Réinitialise complètement la vue du jeu.
+     */
+    reset() {
+        // Réinitialiser immédiatement le score affiché à 0
+        if (this.scoreElement) {
+            this.scoreElement.textContent = `Score: 0`;
+        }
+        // Réinitialiser le canvas
+        const ctx = this.canvas.getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
 }

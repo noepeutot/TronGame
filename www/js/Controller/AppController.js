@@ -42,6 +42,7 @@ export default class AppController {
         this.gameController = null;  // Créé quand une partie démarre
         this.ws = null;              // Connexion WebSocket
         this.playerName = null;      // Pseudo du joueur connecté
+        this.pendingGameMode = null; // Mode en attente de confirmation
 
         this.init();
     }
@@ -101,7 +102,10 @@ export default class AppController {
 
             // File d'attente et partie
             case "JOIN_QUEUE_SUCCESS":
-                this.navigate("lobby");  // Afficher le lobby
+                if (this.pendingGameMode !== "SOLO") {
+                    this.navigate("lobby");  // Afficher le lobby
+                }
+                this.pendingGameMode = null;
                 break;
             case "GAME_STARTING":
                 this.showGameCountdown(msg.data);  // Lancer la partie
@@ -184,6 +188,7 @@ export default class AppController {
      */
     showGameCountdown(data) {
         this.navigate("game");
+        this.gameView.reset();  // Réinitialiser complètement la vue du jeu
         this.gameView.setPlayerName(this.playerName);
 
         // Créer le contrôleur de jeu et l'initialiser
@@ -193,6 +198,9 @@ export default class AppController {
             this.endGameController
             );
         this.gameController.startFromServer(data);
+        
+        // Forcer le score à 0 après l'initialisation
+        this.gameView.updateScore(0);
 
         // Calculer le délai jusqu'au startTime du serveur
         const delay = Math.max(0, data.startTime - Date.now());
@@ -238,6 +246,17 @@ export default class AppController {
         this.gameMode = null;
     }
 
+    cleanGame() {
+        if (this.gameController) {
+            // Envoyer LEAVE_GAME si la partie est en cours
+            if (this.gameController.gameView && this.gameController.gameView.isVisible) {
+                this.sendMessage({ type: "LEAVE_GAME" });
+            }
+            this.gameController = null;
+        }
+        this.hideAllViews();
+    }
+
     goToHome() {
         this.hideAllViews();
         this.homeView.setPlayerName(this.playerName);
@@ -247,13 +266,10 @@ export default class AppController {
     restartGame(mode) {
         this.cleanGame();
         this.setGameMode(mode);
-
-        if (mode === "SOLO") {
-            this.startSoloGame();
-        } else {
+        if (mode !== "SOLO") {
             this.navigate("lobby");
-            this.sendMessage({ type: "JOIN_QUEUE", gameMode: mode });
         }
+        this.sendMessage({ type: "JOIN_QUEUE", gameMode: mode });
     }
 
 
@@ -263,6 +279,9 @@ export default class AppController {
      */
     sendMessage(message) {
         if (this.ws?.readyState === WebSocket.OPEN) {
+            if (message.type === "JOIN_QUEUE") {
+                this.pendingGameMode = message.gameMode;
+            }
             this.ws.send(JSON.stringify(message));
         }
     }

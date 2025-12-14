@@ -12,11 +12,13 @@ class Game {
    * @param {Array<{pseudo: string, connection: WebSocket}>} playersData - Données des joueurs
    * @param {string} gameMode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
    * @param {number} [gridSize=50] - Taille de la grille de jeu
+   * @param {Object} gameManager - Référence au GameManager pour nettoyage
    */
-  constructor(gameId, playersData, gameMode, gridSize = 50) {
+  constructor(gameId, playersData, gameMode, gridSize = 50, gameManager = null) {
     this.gameId = gameId;
     this.gameMode = gameMode;
     this.gridSize = gridSize;
+    this.gameManager = gameManager; // Référence pour nettoyage
     this.state = "WAITING";     // État: WAITING, PLAYING, FINISHED
     this.startTime = null;      // Timestamp de début
     this.endTime = null;        // Timestamp de fin
@@ -207,6 +209,7 @@ class Game {
    * Sauvegarde automatiquement la partie en base de données.
    */
   async endGame() {
+    console.log(`[Game ${this.gameId}] endGame called`);
     this.state = "FINISHED";
     this.endTime = Date.now();
 
@@ -247,6 +250,11 @@ class Game {
 
     console.log(`[Game ${this.gameId}] Terminée. Gagnant: ${lastSurvivor?.pseudo || 'aucun'}`);
     this.broadcastGameEnd(ranking);
+
+    // Nettoyer la partie immédiatement après avoir notifié les clients
+    if (this.gameManager) {
+      this.gameManager.cleanupGame(this.gameId);
+    }
 
     // Sauvegarder la partie en base de données
     try {

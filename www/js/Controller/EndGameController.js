@@ -18,15 +18,28 @@ export default class EndGameController {
     }
 
     this.view.hide();
-    this.appController.restartGame(mode);
+    this.appController.cleanGame();
+    this.appController.resetGameMode();
+    
+    // Attendre un peu avant de relancer (temps de traitement serveur)
+    setTimeout(() => {
+      this.appController.setGameMode(mode);
+      this.appController.sendMessage({ type: "JOIN_QUEUE", gameMode: mode });
+    }, 300);
   }
 
   handleBackToMenu() {
+    // Si une partie est en cours, la terminer
+    if (this.appController.gameController) {
+      this.appController.sendMessage({ type: "LEAVE_GAME" });
+    }
+
     this.view.hide();
+    this.appController.cleanGame();
     this.appController.resetGameMode();
     this.appController.goToHome();
   }
-  
+
   show(data) {
     // Priorité au mode déjà stocké dans AppController
     const mode = this.appController.getGameMode() || data.gameMode;
