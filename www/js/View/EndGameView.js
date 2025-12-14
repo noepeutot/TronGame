@@ -1,48 +1,44 @@
 /**
- * EndGameView.js
- * 
- * Vue de l'écran de fin de jeu.
+ * Vue de l'écran de fin de partie.
  */
 export default class EndGameView {
-
     constructor() {
-        this.screen = document.getElementById("end-screen");
-
+        this.container = document.getElementById("end-screen");
         this.winnerTitle = document.getElementById("winner-title");
         this.winnerName = document.getElementById("winner-name");
-
         this.tableWrapper = document.getElementById("end-ranking-wrapper");
         this.tbody = document.getElementById("end-ranking-body");
-
         this.soloScore = document.getElementById("solo-score");
-
         this.buttonReplay = document.getElementById("btn-replay");
         this.buttonMenu = document.getElementById("btn-menu");
     }
 
+    /**
+     * Affiche l'écran de fin selon le mode.
+     * @param {Object} data - Données {ranking, duration}
+     * @param {string} mode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
+     */
     show(data, mode) {
-        document.getElementById("view-game").classList.add("hidden");
-        this.screen.classList.remove("hidden");
+        this.container.classList.remove("hidden");
+        this.container.classList.add("active");
 
         if (mode === "SOLO") {
-            this.winnerTitle.style.display = "none";
-            this.tableWrapper.style.display = "none";
-
-            const p = data.ranking[0];
-            this.soloScore.textContent = `Score final : ${p.score} pts`;
-            this.soloScore.style.display = "block";
+            this.winnerTitle.classList.add("hidden");
+            this.tableWrapper.classList.add("hidden");
+            this.soloScore.textContent = `Score final : ${data.ranking[0].score} pts`;
+            this.soloScore.classList.remove("hidden");
             return;
         }
 
-        this.soloScore.style.display = "none";
-        this.winnerTitle.style.display = "block";
-        this.tableWrapper.style.display = "block";
+        // Multijoueur
+        this.soloScore.classList.add("hidden");
+        this.winnerTitle.classList.remove("hidden");
+        this.tableWrapper.classList.remove("hidden");
 
         const winner = data.ranking.find(p => p.winner);
         this.winnerName.textContent = winner ? winner.pseudo : "Aucun";
 
         this.tbody.innerHTML = "";
-
         data.ranking.forEach(p => {
             const tr = document.createElement("tr");
             tr.innerHTML = `
@@ -55,10 +51,19 @@ export default class EndGameView {
         });
     }
 
+    /**
+     * Cache l'écran de fin.
+     */
     hide() {
-        this.screen.classList.add("hidden");
+        this.container.classList.add("hidden");
+        this.container.classList.remove("active");
     }
 
+    /**
+     * Lie les boutons aux callbacks.
+     * @param {Function} onReplay - Callback "Rejouer"
+     * @param {Function} onMenu - Callback "Retour menu"
+     */
     bindButtons(onReplay, onMenu) {
         this.buttonReplay.addEventListener("click", onReplay);
         this.buttonMenu.addEventListener("click", onMenu);

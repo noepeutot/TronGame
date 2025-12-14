@@ -1,4 +1,13 @@
+/**
+ * Contrôleur pour la gestion de l'écran de fin de partie.
+ * Gère les actions de rejouer ou de retourner au menu principal.
+ */
 export default class EndGameController {
+  /**
+   * Crée le contrôleur de fin de partie.
+   * @param {AppController} appController - Référence vers le contrôleur principal
+   * @param {EndGameView} view - Vue de l'écran de fin de partie
+   */
   constructor(appController, view) {
     this.appController = appController;
     this.view = view;
@@ -9,6 +18,19 @@ export default class EndGameController {
     );
   }
 
+  /**
+   * Affiche l'écran de fin de partie avec les données reçues.
+   * @param {Object} data - Données de fin de partie {ranking, duration}
+   */
+  show(data) {
+    const mode = this.appController.getGameMode() || data.gameMode;
+    this.view.show(data, mode);
+  }
+
+  /**
+   * Gère le clic sur le bouton "Rejouer".
+   * Nettoie la partie actuelle et rejoint une nouvelle queue.
+   */
   handleReplay() {
     const mode = this.appController.getGameMode();
 
@@ -17,32 +39,17 @@ export default class EndGameController {
       return;
     }
 
-    this.view.hide();
     this.appController.cleanGame();
-    this.appController.resetGameMode();
-    
-    // Attendre un peu avant de relancer (temps de traitement serveur)
-    setTimeout(() => {
-      this.appController.setGameMode(mode);
-      this.appController.sendMessage({ type: "JOIN_QUEUE", gameMode: mode });
-    }, 300);
+    this.appController.sendMessage({ type: "JOIN_QUEUE", gameMode: mode });
   }
 
+  /**
+   * Gère le clic sur le bouton "Retour au menu".
+   * Nettoie la partie et retourne à l'accueil.
+   */
   handleBackToMenu() {
-    // Si une partie est en cours, la terminer
-    if (this.appController.gameController) {
-      this.appController.sendMessage({ type: "LEAVE_GAME" });
-    }
-
-    this.view.hide();
     this.appController.cleanGame();
     this.appController.resetGameMode();
     this.appController.goToHome();
   }
-
-  show(data) {
-    // Priorité au mode déjà stocké dans AppController
-    const mode = this.appController.getGameMode() || data.gameMode;
-    this.view.show(data, mode);
-    }
 }

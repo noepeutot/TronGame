@@ -209,7 +209,6 @@ class Game {
    * Sauvegarde automatiquement la partie en base de données.
    */
   async endGame() {
-    console.log(`[Game ${this.gameId}] endGame called`);
     this.state = "FINISHED";
     this.endTime = Date.now();
 

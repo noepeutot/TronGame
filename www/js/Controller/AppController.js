@@ -154,9 +154,16 @@ export default class AppController {
 
     // --- Méthodes de navigation vers les différentes vues ---
 
+    /** Affiche l'écran de connexion. */
     showLogin() { this.hideAllViews(); this.loginController.show(); }
+
+    /** Affiche l'écran d'inscription. */
     showRegister() { this.hideAllViews(); this.registerController.show(); }
+
+    /** Affiche l'écran de sélection du mode de jeu. */
     showStart() { this.hideAllViews(); this.startController.show(); }
+
+    /** Affiche l'écran d'accueil avec le nom du joueur. */
     showHome() { this.homeView.setPlayerName(this.playerName); this.navigate("home"); }
     showLeaderboard() {
         this.hideAllViews();
@@ -214,9 +221,9 @@ export default class AppController {
             this.gameView,
             this.ws,
             this.endGameController
-            );
+        );
         this.gameController.startFromServer(data);
-        
+
         // Forcer le score à 0 après l'initialisation
         this.gameView.updateScore(0);
 
@@ -252,44 +259,47 @@ export default class AppController {
         update();
     }
 
+    /**
+     * Définit le mode de jeu actuel.
+     * @param {string} mode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
+     */
     setGameMode(mode) {
         this.gameMode = mode;
     }
 
+    /**
+     * Retourne le mode de jeu actuel.
+     * @returns {string|null} Mode de jeu ou null si non défini
+     */
     getGameMode() {
         return this.gameMode;
     }
 
+    /**
+     * Réinitialise le mode de jeu à null.
+     */
     resetGameMode() {
         this.gameMode = null;
     }
 
+    /**
+     * Nettoie le contrôleur de jeu et cache toutes les vues.
+     */
     cleanGame() {
         if (this.gameController) {
-            // Envoyer LEAVE_GAME si la partie est en cours
-            if (this.gameController.gameView && this.gameController.gameView.isVisible) {
-                this.sendMessage({ type: "LEAVE_GAME" });
-            }
             this.gameController = null;
         }
         this.hideAllViews();
     }
 
+    /**
+     * Retourne à l'écran d'accueil.
+     */
     goToHome() {
         this.hideAllViews();
         this.homeView.setPlayerName(this.playerName);
         this.homeView.show();
     }
-
-    restartGame(mode) {
-        this.cleanGame();
-        this.setGameMode(mode);
-        if (mode !== "SOLO") {
-            this.navigate("lobby");
-        }
-        this.sendMessage({ type: "JOIN_QUEUE", gameMode: mode });
-    }
-
 
     /**
      * Envoie un message au serveur via WebSocket.
