@@ -8,6 +8,7 @@ export default class LobbyView {
         this.lobbyList = document.getElementById('lobbyList');
         this.noLobbiesMessage = document.getElementById('noLobbiesMessage');
         this.btnCreateLobby = document.getElementById('btnCreateLobby');
+        this.btnRefresh = document.getElementById('btnRefreshLobbies');
         this.btnBack = document.getElementById('btnBackFromLobby');
         this.messageEl = document.getElementById('lobbyMessage');
     }
@@ -37,15 +38,13 @@ export default class LobbyView {
         const items = this.lobbyList.querySelectorAll('.lobby-item');
         items.forEach(item => item.remove());
 
-        if (lobbies.length === 0) {
-            this.noLobbiesMessage.style.display = 'block';
-        } else {
-            this.noLobbiesMessage.style.display = 'none';
-            lobbies.forEach(lobby => {
-                const lobbyItem = this.createLobbyItem(lobby);
-                this.lobbyList.appendChild(lobbyItem);
-            });
-        }
+        // Afficher/masquer le message "aucun lobby"
+        this.noLobbiesMessage.classList.toggle('hidden', lobbies.length > 0);
+
+        lobbies.forEach(lobby => {
+            const lobbyItem = this.createLobbyItem(lobby);
+            this.lobbyList.appendChild(lobbyItem);
+        });
     }
 
     /**
@@ -58,17 +57,18 @@ export default class LobbyView {
         item.className = 'lobby-item';
         item.dataset.lobbyCode = lobby.lobbyCode;
 
+        // Afficher le statut du lobby (icône selon privé/public)
+        const statusIcon = lobby.isPrivate ? '🔒 Privé' : '🌐 Public';
+
         item.innerHTML = `
             <div class="lobby-info">
-                <span class="lobby-code">Code: ${lobby.lobbyCode}</span>
+                <span class="lobby-code">${statusIcon}</span>
                 <span class="lobby-host">Hôte: ${lobby.host}</span>
             </div>
             <div class="lobby-players">
                 <span class="lobby-player-count">${lobby.playerCount}/${lobby.maxPlayers}</span>
-                <span class="lobby-player-icon">👥</span>
             </div>
-            <button class="btn-join-lobby btn-secondary">Rejoindre</button>
-        `;
+            <button class="btn-join-lobby btn-secondary">Rejoindre</button>`;
 
         return item;
     }
@@ -107,15 +107,24 @@ export default class LobbyView {
     }
 
     /**
+     * Définit le gestionnaire pour le clic sur "Actualiser".
+     * @param {Function} callback - Fonction à appeler
+     */
+    onRefreshClick(callback) {
+        this.btnRefresh.addEventListener('click', callback);
+    }
+
+    /**
      * Définit le gestionnaire pour le clic sur "Rejoindre" un lobby.
-     * @param {Function} callback - Fonction recevant le lobbyCode
+     * Le serveur vérifie si le lobby est privé et demande le code si nécessaire.
+     * @param {Function} callback - Fonction recevant {lobbyCode, codeEntered}
      */
     onJoinLobbyClick(callback) {
         this.lobbyList.addEventListener('click', (e) => {
             if (e.target.classList.contains('btn-join-lobby')) {
                 const lobbyItem = e.target.closest('.lobby-item');
                 if (lobbyItem) {
-                    callback(lobbyItem.dataset.lobbyCode);
+                    callback({ lobbyCode: lobbyItem.dataset.lobbyCode, codeEntered: false });
                 }
             }
         });

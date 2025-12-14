@@ -32,11 +32,15 @@ export default class LobbyController {
         // Vue liste des lobbies
         this.view.onCreateLobbyClick(() => this.handleCreateLobby());
         this.view.onBackClick(() => this.handleBack());
-        this.view.onJoinLobbyClick((lobbyCode) => this.handleJoinLobby(lobbyCode));
+        this.view.onRefreshClick(() => this.requestLobbyList());
+        this.view.onJoinLobbyClick((data) => this.handleJoinLobby(data.lobbyCode, data.codeEntered));
 
         // Vue attente lobby
         this.waitingView.onStartGameClick(() => this.handleStartGame());
         this.waitingView.onLeaveLobbyClick(() => this.handleLeaveLobby());
+        this.waitingView.onMaxPlayersChange((maxPlayers) => this.handleMaxPlayersChange(maxPlayers));
+        this.waitingView.onKickPlayerClick((pseudo) => this.handleKickPlayer(pseudo));
+        this.waitingView.onPrivacyChange((isPrivate) => this.handlePrivacyChange(isPrivate));
     }
 
     /**
@@ -71,15 +75,40 @@ export default class LobbyController {
     }
 
     /**
+     * Met à jour le statut d'hôte (quand l'hôte change).
+     * @param {boolean} isHost - True si le joueur est maintenant l'hôte
+     */
+    setIsHost(isHost) {
+        this.isHost = isHost;
+        this.waitingView.setIsHost(isHost);
+    }
+
+    /**
      * Met à jour les données du lobby (joueurs).
-     * @param {Object} lobbyData - {lobbyCode, players, host}
+     * @param {Object} lobbyData - {lobbyCode, players, host, maxPlayers, isPrivate}
      */
     updateLobbyData(lobbyData) {
-        this.waitingView.updatePlayerList(lobbyData.players, lobbyData.host);
+        this.waitingView.updatePlayerList(lobbyData.players, lobbyData.host, lobbyData.maxPlayers);
+        this.waitingView.setPrivacy(lobbyData.isPrivate || false);
 
-        // Activer le bouton start si l'hôte et au moins 2 joueurs
+        // Activer le bouton start seulement si l'hôte ET le lobby est plein
         if (this.isHost) {
-            this.waitingView.setStartGameEnabled(lobbyData.players.length >= 2);
+            const isFull = lobbyData.players.length === lobbyData.maxPlayers;
+            this.waitingView.setStartGameEnabled(isFull);
+        }
+    }
+
+    /**
+     * Gère le changement de privacy par l'hôte.
+     * @param {boolean} isPrivate - True si privé
+     */
+    handlePrivacyChange(isPrivate) {
+        if (this.currentLobbyCode && this.isHost) {
+            this.appController.sendMessage({
+                type: "UPDATE_LOBBY",
+                lobbyCode: this.currentLobbyCode,
+                isPrivate
+            });
         }
     }
 
@@ -106,11 +135,40 @@ export default class LobbyController {
     }
 
     /**
+     * Gère le changement du nombre de joueurs par l'hôte.
+     * @param {number} maxPlayers - Nouveau nombre max de joueurs
+     */
+    handleMaxPlayersChange(maxPlayers) {
+        if (this.currentLobbyCode && this.isHost) {
+            this.appController.sendMessage({
+                type: "UPDATE_LOBBY",
+                lobbyCode: this.currentLobbyCode,
+                maxPlayers
+            });
+        }
+    }
+
+    /**
+     * Gère le kick d'un joueur par l'hôte.
+     * @param {string} pseudo - Pseudo du joueur à virer
+     */
+    handleKickPlayer(pseudo) {
+        if (this.currentLobbyCode && this.isHost) {
+            this.appController.sendMessage({
+                type: "KICK_PLAYER",
+                lobbyCode: this.currentLobbyCode,
+                pseudo
+            });
+        }
+    }
+
+    /**
      * Gère la demande de rejoindre un lobby.
      * @param {string} lobbyCode - Code du lobby à rejoindre
+     * @param {boolean} codeEntered - True si le code a été saisi manuellement
      */
-    handleJoinLobby(lobbyCode) {
-        this.appController.sendMessage({ type: "JOIN_LOBBY", lobbyCode });
+    handleJoinLobby(lobbyCode, codeEntered = false) {
+        this.appController.sendMessage({ type: "JOIN_LOBBY", lobbyCode, codeEntered });
     }
 
     /**

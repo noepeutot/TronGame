@@ -1,6 +1,3 @@
-// models/player.js: Player model schema definition
-
-// Imports
 const mongoose = require("mongoose");
 
 /**

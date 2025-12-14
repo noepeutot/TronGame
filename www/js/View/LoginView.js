@@ -48,7 +48,6 @@ export default class LoginView {
      */
     showMessage(message) {
         this.messageElement.textContent = message;
-        this.messageElement.style.color = '#ff6b6b';
     }
 
     /**

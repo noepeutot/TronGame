@@ -5,12 +5,21 @@
 export default class LobbyWaitingView {
     constructor() {
         this.container = document.getElementById('view-lobby-waiting');
+        this.lobbyCodeSection = document.getElementById('lobbyCodeSection');
         this.lobbyCodeDisplay = document.getElementById('lobbyCodeDisplay');
         this.playerCountDisplay = document.getElementById('lobbyPlayerCount');
+        this.maxPlayersDisplay = document.getElementById('lobbyMaxPlayersDisplay');
         this.playerList = document.getElementById('lobbyPlayerList');
         this.btnStartGame = document.getElementById('btnStartLobbyGame');
         this.btnLeaveLobby = document.getElementById('btnLeaveLobby');
         this.messageEl = document.getElementById('lobbyWaitingMessage');
+
+        // Sélecteur nombre de joueurs (hôte uniquement)
+        this.selectMaxPlayers = document.getElementById('lobbyMaxPlayersSelect');
+
+        // Toggle privé (hôte uniquement)
+        this.privacyToggle = document.getElementById('lobbyPrivacyToggle');
+        this.privateCheckbox = document.getElementById('lobbyPrivateCheckbox');
 
         this.isHost = false;
     }
@@ -43,10 +52,22 @@ export default class LobbyWaitingView {
      * Met à jour la liste des joueurs.
      * @param {Array} players - Liste des pseudos des joueurs
      * @param {string} host - Pseudo de l'hôte
+     * @param {number} maxPlayers - Nombre maximum de joueurs
      */
-    updatePlayerList(players, host) {
+    updatePlayerList(players, host, maxPlayers = 4) {
         this.playerList.innerHTML = '';
         this.playerCountDisplay.textContent = players.length;
+        this.maxPlayersDisplay.textContent = maxPlayers;
+
+        // Mettre à jour le sélecteur si l'hôte
+        if (this.selectMaxPlayers) {
+            this.selectMaxPlayers.value = maxPlayers;
+            // Désactiver l'option 2 joueurs si 3+ joueurs présents
+            const option2Players = this.selectMaxPlayers.querySelector('option[value="2"]');
+            if (option2Players) {
+                option2Players.disabled = players.length > 2;
+            }
+        }
 
         players.forEach(pseudo => {
             const playerEl = document.createElement('div');
@@ -56,6 +77,7 @@ export default class LobbyWaitingView {
             playerEl.innerHTML = `
                 <span class="lobby-player-name">${pseudo}</span>
                 ${isPlayerHost ? '<span class="lobby-host-badge">👑 Hôte</span>' : ''}
+                ${this.isHost && !isPlayerHost ? `<button class="btn-kick" data-pseudo="${pseudo}">Virer</button>` : ''}
             `;
 
             this.playerList.appendChild(playerEl);
@@ -68,7 +90,61 @@ export default class LobbyWaitingView {
      */
     setIsHost(isHost) {
         this.isHost = isHost;
-        this.btnStartGame.style.display = isHost ? 'block' : 'none';
+        // Afficher/masquer les contrôles de l'hôte
+        this.btnStartGame.classList.toggle('hidden', !isHost);
+        this.selectMaxPlayers.classList.toggle('hidden', !isHost);
+        this.privacyToggle.classList.toggle('hidden', !isHost);
+    }
+
+    /**
+     * Met à jour l'affichage de la privacy du lobby.
+     * @param {boolean} isPrivate - True si privé
+     */
+    setPrivacy(isPrivate) {
+        this.privateCheckbox.checked = isPrivate;
+        // Afficher le code si privé
+        this.lobbyCodeSection.classList.toggle('hidden', !isPrivate);
+    }
+
+    /**
+     * Définit le gestionnaire pour le changement de privacy.
+     * @param {Function} callback - Fonction recevant le nouveau état (isPrivate)
+     */
+    onPrivacyChange(callback) {
+        this.privateCheckbox.addEventListener('change', () => {
+            callback(this.privateCheckbox.checked);
+        });
+    }
+
+    /**
+     * Récupère le nombre de joueurs sélectionné.
+     * @returns {number} Nombre de joueurs (2 ou 4)
+     */
+    getSelectedMaxPlayers() {
+        return parseInt(this.selectMaxPlayers.value, 10);
+    }
+
+    /**
+     * Définit le gestionnaire pour le changement de maxPlayers.
+     * @param {Function} callback - Fonction recevant le nouveau maxPlayers
+     */
+    onMaxPlayersChange(callback) {
+        this.selectMaxPlayers.addEventListener('change', () => {
+            callback(this.getSelectedMaxPlayers());
+        });
+    }
+
+    /**
+     * Définit le gestionnaire pour le clic sur "Virer" un joueur.
+     * @param {Function} callback - Fonction recevant le pseudo du joueur à virer
+     */
+    onKickPlayerClick(callback) {
+        this.playerList.addEventListener('click', (e) => {
+            if (e.target.classList.contains('btn-kick')) {
+                const pseudo = e.target.dataset.pseudo;
+                if (pseudo) callback(pseudo);
+            }
+        });
     }
 
     /**

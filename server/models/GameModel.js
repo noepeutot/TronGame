@@ -1,6 +1,3 @@
-// models/game.js: Game model schema definition
-
-// Imports
 const mongoose = require("mongoose");
 
 /**

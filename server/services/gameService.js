@@ -2,8 +2,8 @@
  * Service de gestion des parties (sauvegarde en BD).
  * Enregistre les parties terminées et met à jour les stats des joueurs par mode.
  */
-const Player = require("../models/player.js");
-const Game = require("../models/game.js");
+const Player = require("../models/PlayerModel.js");
+const Game = require("../models/GameModel.js");
 
 /**
  * Enregistre une partie terminée et met à jour les stats des joueurs.

@@ -1,6 +1,6 @@
 /**
  * Serveur WebSocket principal pour le jeu Tron.
- * Gère les connexions, l'authentification, la file d'attente et les parties.
+ * Gère les connexions, l'authentification, la file d'attente, les lobbies et les parties.
  */
 const http = require("http");
 const WebSocketServer = require("websocket").server;
@@ -9,7 +9,7 @@ const WebSocketServer = require("websocket").server;
 const connectDB = require("./config/db.js");
 const { getLeaderboard } = require("./services/playerService.js");
 
-// Gestionnaires
+// Gestionnaires (singletons)
 const AuthManager = require("./managers/AuthManager.js");
 const QueueManager = require("./managers/QueueManager.js");
 const GameManager = require("./managers/GameManager.js");
@@ -22,8 +22,8 @@ connectDB();
 const server = http.createServer();
 const authManager = AuthManager.getInstance();
 const gameManager = GameManager.getInstance();
-const queueManager = new QueueManager();
-const lobbyManager = new LobbyManager();
+const lobbyManager = LobbyManager.getInstance();
+const queueManager = QueueManager.getInstance();
 
 // Démarrage du serveur
 server.listen(9898, () => console.log("[Server] Écoute sur le port 9898"));
@@ -65,16 +65,38 @@ wsServer.on('request', function (request) {
                     }
                     break;
 
+                case "LEAVE_QUEUE":
+                    const pseudoQueue = authManager.getPlayerPseudo(connection);
+                    if (pseudoQueue) queueManager.removePlayer(pseudoQueue);
+                    break;
+
+                // === LOBBIES ===
+                case "GET_LOBBIES":
+                    lobbyManager.getLobbies(connection);
+                    break;
+
                 case "CREATE_LOBBY":
-                    const lobbyData = lobbyManager.createLobby(connection);
+                    lobbyManager.createLobby(connection);
+                    break;
+
+                case "UPDATE_LOBBY":
+                    lobbyManager.updateLobby(connection, data.lobbyCode, data.maxPlayers, data.isPrivate);
                     break;
 
                 case "JOIN_LOBBY":
+                    lobbyManager.joinLobby(connection, data.lobbyCode, data.codeEntered);
+                    break;
 
+                case "LEAVE_LOBBY":
+                    lobbyManager.leaveLobby(connection);
+                    break;
 
-                case "LEAVE_QUEUE":
-                    const pseudo = authManager.getPlayerPseudo(connection);
-                    if (pseudo) queueManager.removePlayer(pseudo);
+                case "KICK_PLAYER":
+                    lobbyManager.kickPlayer(connection, data.lobbyCode, data.pseudo);
+                    break;
+
+                case "START_LOBBY_GAME":
+                    lobbyManager.startGame(connection, data.lobbyCode);
                     break;
 
                 // === JEU ===
@@ -99,6 +121,7 @@ wsServer.on('request', function (request) {
         if (pseudo) {
             queueManager.removePlayer(pseudo);
             gameManager.handlePlayerDisconnect(pseudo);
+            lobbyManager.handleDisconnect(pseudo);
         }
     });
 });

@@ -3,16 +3,18 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tron Game - Jeu multijoueur en ligne">
     <title>Tron Game</title>
     <link rel="stylesheet" href="css/index.css">
 </head>
 
 <body>
 
-    <!-- LOGIN -->
-    <div id="view-login" class="view active">
-        <h1 class="title page-title">TRON GAME</h1>
-        <div class="login-container">
+    <!-- ============ LOGIN ============ -->
+    <section id="view-login" class="view active">
+        <h1 class="page-title">TRON GAME</h1>
+        <article class="login-container">
             <h2 class="login-title">Connexion</h2>
 
             <div class="form-group">
@@ -29,16 +31,16 @@
 
             <p id="loginMessage" class="message"></p>
 
-            <div class="register-link">
+            <footer class="register-link">
                 Vous n'avez pas encore de compte ? <a href="#" id="registerLink">Inscrivez-vous</a>
-            </div>
-        </div>
-    </div>
+            </footer>
+        </article>
+    </section>
 
-    <!-- REGISTER -->
-    <div id="view-register" class="view hidden">
-        <h1 class="title page-title">TRON GAME</h1>
-        <div class="register-container">
+    <!-- ============ REGISTER ============ -->
+    <section id="view-register" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <article class="register-container">
             <h2 class="register-title">Inscription</h2>
 
             <div class="form-group">
@@ -62,44 +64,44 @@
 
             <p id="registerMessage" class="message"></p>
 
-            <div class="register-link">
+            <footer class="register-link">
                 Vous avez déjà un compte ? <a href="#" id="backToLoginLink">Connectez-vous</a>
-            </div>
-        </div>
-    </div>
+            </footer>
+        </article>
+    </section>
 
-    <!-- ACCUEIL -->
-    <div id="view-accueil" class="view hidden">
+    <!-- ============ ACCUEIL ============ -->
+    <section id="view-accueil" class="view hidden">
         <h1 class="page-title">TRON GAME</h1>
-        <div class="app-container content-container">
-            <h2 class="title" style="text-align: center;">Bienvenue <span id="playerNameDisplay"></span></h2>
+        <main class="app-container content-container">
+            <h2 class="title text-center">Bienvenue <span id="playerNameDisplay"></span></h2>
 
-            <div class="btn-group flex-column">
+            <nav class="btn-group flex-column">
                 <button id="btnFindGame" class="btn-secondary">Partie rapide</button>
                 <button id="btnFindLobby" class="btn-secondary">Trouver un lobby</button>
                 <button id="btnVoirClassement" class="btn-secondary">Voir le classement</button>
-            </div>
-        </div>
-    </div>
+            </nav>
+        </main>
+    </section>
 
-    <!-- CHOIX MODE DE JEU -->
-    <div id="view-start" class="view hidden">
+    <!-- ============ CHOIX MODE DE JEU ============ -->
+    <section id="view-start" class="view hidden">
         <h1 class="page-title">TRON GAME</h1>
-        <div class="app-container content-container">
-            <h2 class="title" style="text-align: center;">Choisir un mode de jeu</h2>
+        <main class="app-container content-container">
+            <h2 class="title text-center">Choisir un mode de jeu</h2>
 
-            <div class="btn-group flex-column">
+            <nav class="btn-group flex-column">
                 <button id="startSoloBtn" class="btn-secondary">Solo</button>
                 <button id="start2PlayersBtn" class="btn-secondary">2 joueurs</button>
                 <button id="start4PlayersBtn" class="btn-secondary">4 joueurs</button>
-            </div>
-        </div>
-    </div>
+            </nav>
+        </main>
+    </section>
 
-    <!-- SALLE D'ATTENTE -->
-    <div id="view-queue" class="view hidden">
+    <!-- ============ SALLE D'ATTENTE ============ -->
+    <section id="view-queue" class="view hidden">
         <h1 class="page-title">TRON GAME</h1>
-        <div class="app-container content-container">
+        <main class="app-container content-container">
             <div class="queue-waiting">
                 <p class="queue-text">Recherche d'adversaire en cours</p>
                 <div class="queue-dots">
@@ -109,104 +111,117 @@
                 </div>
                 <button id="btnLeaveQueue" class="btn-secondary">Quitter la file</button>
             </div>
-        </div>
-    </div>
+        </main>
+    </section>
 
-    <!-- LOBBY -->
-    <div id="view-lobby" class="view hidden">
+    <!-- ============ LOBBY ============ -->
+    <section id="view-lobby" class="view hidden">
         <h1 class="page-title">TRON GAME</h1>
-        <div class="app-container list-container">
-            <h2 class="title" style="text-align: center;">Lobbies disponibles</h2>
+        <main class="app-container list-container">
+            <h2 class="title text-center">Lobbies disponibles</h2>
 
-            <div class="btn-group">
-                <button id="btnBackFromLobby" class="btn-secondary">
-                    ⭠ Retour à l'accueil
-                </button>
+            <nav class="btn-group">
+                <button id="btnBackFromLobby" class="btn-secondary">⭠ Retour à l'accueil</button>
+                <button id="btnRefreshLobbies" class="btn-secondary">↻ Actualiser</button>
                 <button id="btnCreateLobby" class="btn-primary">+ Créer un lobby</button>
-            </div>
+            </nav>
 
             <!-- Liste des lobbies -->
-            <div class="card">
-                <h3 class="title" style="margin-bottom: 15px;">Rejoindre un lobby</h3>
+            <article class="card">
+                <h3 class="title mb-md">Rejoindre un lobby</h3>
                 <div id="lobbyList" class="lobby-list">
                     <p id="noLobbiesMessage" class="lobby-empty-message">Aucun lobby disponible pour le moment.</p>
                 </div>
-            </div>
+            </article>
 
-            <!-- Message d'erreur -->
             <p id="lobbyMessage" class="message"></p>
-        </div>
-    </div>
+        </main>
+    </section>
 
-    <!-- LOBBY WAITING (salle d'attente du lobby) -->
-    <div id="view-lobby-waiting" class="view hidden">
+    <!-- ============ LOBBY WAITING ============ -->
+    <section id="view-lobby-waiting" class="view hidden">
         <h1 class="page-title">TRON GAME</h1>
-        <div class="app-container content-container">
-            <h2 class="title" style="text-align: center;">Lobby</h2>
+        <main class="app-container content-container">
+            <h2 class="title text-center">Lobby</h2>
 
-            <!-- Code du lobby -->
-            <div class="lobby-code-display">
-                <span class="lobby-code-label">Code du lobby :</span>
+            <!-- Code du lobby (visible si privé) -->
+            <div id="lobbyCodeSection" class="lobby-code-display hidden">
+                <span class="lobby-code-label">Code du lobby (à partager) :</span>
                 <span id="lobbyCodeDisplay" class="lobby-code-value">XXXXX</span>
             </div>
 
             <!-- Liste des joueurs -->
-            <div class="card">
-                <h3 class="title" style="margin-bottom: 15px;">Joueurs (<span id="lobbyPlayerCount">0</span>/4)</h3>
+            <article class="card">
+                <header class="flex flex-between flex-center mb-md">
+                    <h3 class="title m-0">Joueurs (<span id="lobbyPlayerCount">0</span>/<span
+                            id="lobbyMaxPlayersDisplay">4</span>)</h3>
+                    <div class="flex gap-sm flex-center">
+                        <!-- Switch privé/public (hôte uniquement) -->
+                        <div id="lobbyPrivacyToggle" class="switch-container hidden">
+                            <span class="switch-label">Public</span>
+                            <label class="switch">
+                                <input type="checkbox" id="lobbyPrivateCheckbox">
+                                <span class="switch-slider"></span>
+                            </label>
+                            <span class="switch-label">Privé</span>
+                        </div>
+                        <select id="lobbyMaxPlayersSelect" class="form-input w-auto hidden">
+                            <option value="2">2 joueurs</option>
+                            <option value="4" selected>4 joueurs</option>
+                        </select>
+                    </div>
+                </header>
                 <div id="lobbyPlayerList" class="lobby-player-list">
-                    <!-- Les joueurs seront ajoutés dynamiquement ici -->
+                    <!-- Joueurs ajoutés dynamiquement -->
                 </div>
-            </div>
+            </article>
 
             <!-- Boutons d'action -->
-            <div class="btn-group flex-column" style="margin-top: 20px;">
+            <nav class="btn-group flex-column mt-lg">
                 <button id="btnStartLobbyGame" class="btn-primary" disabled>Lancer la partie</button>
                 <button id="btnLeaveLobby" class="btn-secondary">Quitter le lobby</button>
-            </div>
+            </nav>
 
-            <!-- Message -->
             <p id="lobbyWaitingMessage" class="message"></p>
-        </div>
-    </div>
+        </main>
+    </section>
 
-    <!-- JEU -->
-    <div id="view-game" class="view hidden">
+    <!-- ============ JEU ============ -->
+    <section id="view-game" class="view hidden">
         <h1 class="title">TRON GAME</h1>
         <p class="game-score">Score: <span id="score">0</span></p>
 
-        <div class="game-container">
+        <main class="game-container">
             <canvas id="gameCanvas"></canvas>
 
             <!-- Compte à rebours -->
             <div id="countdown-overlay" class="countdown-overlay hidden">
                 <div id="countdown-number" class="countdown-number">3</div>
             </div>
-        </div>
-    </div>
+        </main>
+    </section>
 
-    <!-- PAGE CLASSEMENT -->
-    <div id="view-classement" class="view hidden">
+    <!-- ============ CLASSEMENT ============ -->
+    <section id="view-classement" class="view hidden">
         <h1 class="page-title">TRON GAME</h1>
-        <div class="app-container list-container">
-            <h2 class="title" style="text-align: center;">CLASSEMENT</h2>
+        <main class="app-container list-container">
+            <h2 class="title text-center">CLASSEMENT</h2>
 
-            <button id="btnRetourAccueil" class="btn-secondary" style="width: auto; margin-bottom: 20px;">
-                ⭠ Retour à l'accueil
-            </button>
+            <button id="btnRetourAccueil" class="btn-secondary w-auto mb-lg">⭠ Retour à l'accueil</button>
 
             <!-- Sélecteur de mode de jeu -->
-            <div class="card" style="margin-bottom: 20px;">
-                <p class="form-label" style="margin-bottom: 10px;">Mode de jeu :</p>
-                <div class="btn-group" id="leaderboardModeButtons">
+            <article class="card mb-lg">
+                <p class="form-label mb-sm">Mode de jeu :</p>
+                <nav class="btn-group" id="leaderboardModeButtons">
                     <button id="modeSoloBtn" class="btn-mode" data-mode="SOLO">Solo</button>
                     <button id="mode2PlayersBtn" class="btn-mode" data-mode="TWO_PLAYERS">2 joueurs</button>
                     <button id="mode4PlayersBtn" class="btn-mode active" data-mode="FOUR_PLAYERS">4 joueurs</button>
-                </div>
-            </div>
+                </nav>
+            </article>
 
-            <!-- Tableau rang du joueur connecté -->
-            <div id="playerRank" class="card">
-                <h3 class="title" style="margin-bottom: 15px;">Votre Rang</h3>
+            <!-- Rang du joueur connecté -->
+            <article id="playerRank" class="card">
+                <h3 class="title mb-md">Votre Rang</h3>
                 <div class="table-wrapper">
                     <table>
                         <thead>
@@ -220,11 +235,11 @@
                         <tbody id="playerRankBody"></tbody>
                     </table>
                 </div>
-            </div>
+            </article>
 
-            <!-- Tableau classement global -->
-            <div class="card">
-                <h3 class="title" style="margin-bottom: 15px;">Classement des joueurs</h3>
+            <!-- Classement global -->
+            <article class="card">
+                <h3 class="title mb-md">Classement des joueurs</h3>
                 <div class="table-wrapper">
                     <table>
                         <thead>
@@ -238,11 +253,10 @@
                         <tbody id="classementBody"></tbody>
                     </table>
                 </div>
-                <!-- Gestion des pages -->
-                <div id="paginationControls" class="pagination"></div>
-            </div>
-        </div>
-    </div>
+                <nav id="paginationControls" class="pagination"></nav>
+            </article>
+        </main>
+    </section>
 
     <script type="module" src="./js/main.js"></script>
 </body>

@@ -154,6 +154,27 @@ export default class AppController {
                 alert(msg.data.message || "Le lobby a été fermé.");
                 this.showLobby();
                 break;
+            case "KICKED_FROM_LOBBY":
+                // Le joueur a été viré du lobby
+                alert(msg.data.message || "Vous avez été viré du lobby.");
+                this.showLobby();
+                break;
+            case "LOBBY_REQUIRES_CODE":
+                // Le lobby est devenu privé, demander le code
+                const code = prompt(msg.data.message || "Ce lobby est privé. Entrez le code :");
+                if (code && code.trim()) {
+                    this.sendMessage({
+                        type: "JOIN_LOBBY",
+                        lobbyCode: code.trim().toUpperCase(),
+                        codeEntered: true
+                    });
+                }
+                break;
+            case "HOST_CHANGED":
+                // L'hôte a changé
+                console.log("[Lobby] Nouvel hôte:", msg.data.newHost);
+                this.lobbyController.setIsHost(msg.data.isHost);
+                break;
 
             // Messages de jeu (TURN, COLLISION, GAME_END)
             default:

@@ -3,7 +3,7 @@
  * Gère les opérations liées aux joueurs en base de données.
  */
 const bcrypt = require("bcrypt");
-const Player = require("../models/player.js");
+const Player = require("../models/PlayerModel.js");
 
 /** Modes de jeu valides pour le leaderboard */
 const VALID_GAME_MODES = ["SOLO", "TWO_PLAYERS", "FOUR_PLAYERS"];

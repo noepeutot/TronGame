@@ -1,12 +1,10 @@
 const GameManager = require('./GameManager.js');
 const AuthManager = require('./AuthManager.js');
 
-const authManager = AuthManager.getInstance();
-const gameManager = GameManager.getInstance();
-
 /**
  * Gestionnaire des files d'attente.
  * Gère les joueurs en attente de partie selon leur mode de jeu choisi.
+ * Implémenté en singleton pour un accès global.
  */
 class QueueManager {
   constructor() {
@@ -23,8 +21,33 @@ class QueueManager {
       TWO_PLAYERS: 2,
       FOUR_PLAYERS: 4
     };
+  }
 
+  /**
+   * Récupère l'instance unique de QueueManager.
+   * @returns {QueueManager} Instance singleton
+   */
+  static getInstance() {
+    if (!QueueManager.instance) {
+      QueueManager.instance = new QueueManager();
+    }
+    return QueueManager.instance;
+  }
 
+  /**
+   * Récupère l'instance d'AuthManager.
+   * @returns {AuthManager} Instance singleton
+   */
+  get authManager() {
+    return AuthManager.getInstance();
+  }
+
+  /**
+   * Récupère l'instance de GameManager.
+   * @returns {GameManager} Instance singleton
+   */
+  get gameManager() {
+    return GameManager.getInstance();
   }
 
   /**
@@ -94,7 +117,7 @@ class QueueManager {
    */
   handleJoinQueue(connection, gameMode) {
     // Vérifier l'authentification
-    const pseudo = authManager.getPlayerPseudo(connection);
+    const pseudo = this.authManager.getPlayerPseudo(connection);
     if (!pseudo) {
       connection.sendUTF(JSON.stringify({
         type: "JOIN_QUEUE_ERROR",
@@ -104,7 +127,7 @@ class QueueManager {
     }
 
     // Vérifier si déjà en partie
-    if (gameManager.isPlayerInGame(pseudo)) {
+    if (this.gameManager.isPlayerInGame(pseudo)) {
       connection.sendUTF(JSON.stringify({
         type: "JOIN_QUEUE_ERROR",
         data: { message: "Vous êtes déjà dans une partie." }

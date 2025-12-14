@@ -1,4 +1,4 @@
-const Game = require("./Game.js");
+const Game = require("../entities/Game.js");
 const AuthManager = require("./AuthManager.js");
 
 const authManager = AuthManager.getInstance();
