@@ -1,44 +1,67 @@
 /**
  * Vue de l'écran de fin de partie.
+ * Gère l'affichage du résultat (solo ou multijoueur).
  */
 export default class EndGameView {
     constructor() {
-        this.container = document.getElementById("end-screen");
+        this.container = document.getElementById("view-end-game");
         this.winnerTitle = document.getElementById("winner-title");
         this.winnerName = document.getElementById("winner-name");
-        this.tableWrapper = document.getElementById("end-ranking-wrapper");
-        this.tbody = document.getElementById("end-ranking-body");
+        this.rankingWrapper = document.getElementById("end-ranking-wrapper");
+        this.rankingBody = document.getElementById("end-ranking-body");
         this.soloScore = document.getElementById("solo-score");
-        this.buttonReplay = document.getElementById("btn-replay");
-        this.buttonMenu = document.getElementById("btn-menu");
+        this.btnReplay = document.getElementById("btn-replay");
+        this.btnMenu = document.getElementById("btn-menu");
     }
 
     /**
-     * Affiche l'écran de fin selon le mode.
-     * @param {Object} data - Données {ranking, duration}
-     * @param {string} mode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
+     * Affiche la vue de fin de partie.
      */
     show(data, mode) {
         this.container.classList.remove("hidden");
         this.container.classList.add("active");
 
         if (mode === "SOLO") {
-            this.winnerTitle.classList.add("hidden");
-            this.tableWrapper.classList.add("hidden");
-            this.soloScore.textContent = `Score final : ${data.ranking[0].score} pts`;
-            this.soloScore.classList.remove("hidden");
-            return;
+            this.showSoloResult(data);
+        } else {
+            this.showMultiplayerResult(data);
         }
+    }
 
-        // Multijoueur
+    /**
+     * Cache la vue de fin de partie.
+     */
+    hide() {
+        this.container.classList.add("hidden");
+        this.container.classList.remove("active");
+    }
+
+    /**
+     * Affiche le résultat pour le mode Solo.
+     * @param {Object} data - Données de fin de partie
+     */
+    showSoloResult(data) {
+        this.winnerTitle.classList.add("hidden");
+        this.rankingWrapper.classList.add("hidden");
+        this.soloScore.textContent = `Score final : ${data.ranking[0].score} pts`;
+        this.soloScore.classList.remove("hidden");
+    }
+
+    /**
+     * Affiche le résultat pour le mode Multijoueur.
+     * @param {Object} data - Données de fin de partie
+     */
+    showMultiplayerResult(data) {
         this.soloScore.classList.add("hidden");
         this.winnerTitle.classList.remove("hidden");
-        this.tableWrapper.classList.remove("hidden");
+        this.rankingWrapper.classList.remove("hidden");
 
+        // Afficher le gagnant
         const winner = data.ranking.find(p => p.winner);
         this.winnerName.textContent = winner ? winner.pseudo : "Aucun";
 
-        this.tbody.innerHTML = "";
+        // Afficher le classement
+        this.rankingBody.innerHTML = "";
         data.ranking.forEach(p => {
             const tr = document.createElement("tr");
             tr.innerHTML = `
@@ -47,25 +70,23 @@ export default class EndGameView {
                 <td>${p.score}</td>
                 <td>${p.kills}</td>
             `;
-            this.tbody.appendChild(tr);
+            this.rankingBody.appendChild(tr);
         });
     }
 
     /**
-     * Cache l'écran de fin.
+     * Définit le gestionnaire d'événement pour le clic sur "Rejouer".
+     * @param {Function} callback - Fonction à appeler lors du clic
      */
-    hide() {
-        this.container.classList.add("hidden");
-        this.container.classList.remove("active");
+    onReplayClick(callback) {
+        this.btnReplay.addEventListener("click", callback);
     }
 
     /**
-     * Lie les boutons aux callbacks.
-     * @param {Function} onReplay - Callback "Rejouer"
-     * @param {Function} onMenu - Callback "Retour menu"
+     * Définit le gestionnaire d'événement pour le clic sur "Retour au menu".
+     * @param {Function} callback - Fonction à appeler lors du clic
      */
-    bindButtons(onReplay, onMenu) {
-        this.buttonReplay.addEventListener("click", onReplay);
-        this.buttonMenu.addEventListener("click", onMenu);
+    onMenuClick(callback) {
+        this.btnMenu.addEventListener("click", callback);
     }
 }

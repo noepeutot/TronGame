@@ -1,30 +1,45 @@
+import EndGameView from "../View/EndGameView.js";
+import AppController from "./AppController.js";
+
 /**
  * Contrôleur pour la gestion de l'écran de fin de partie.
  * Gère les actions de rejouer ou de retourner au menu principal.
  */
 export default class EndGameController {
-  /**
-   * Crée le contrôleur de fin de partie.
-   * @param {AppController} appController - Référence vers le contrôleur principal
-   * @param {EndGameView} view - Vue de l'écran de fin de partie
-   */
-  constructor(appController, view) {
-    this.appController = appController;
-    this.view = view;
-
-    this.view.bindButtons(
-      () => this.handleReplay(),
-      () => this.handleBackToMenu()
-    );
+  constructor() {
+    this.view = new EndGameView();
+    this.setupEventHandlers();
   }
 
   /**
-   * Affiche l'écran de fin de partie avec les données reçues.
-   * @param {Object} data - Données de fin de partie {ranking, duration}
+   * Récupère l'instance du contrôleur principal.
+   * @returns {AppController} Instance singleton d'AppController
+   */
+  get appController() {
+    return AppController.getInstance();
+  }
+
+  /**
+   * Configure les gestionnaires d'événements de la vue.
+   */
+  setupEventHandlers() {
+    this.view.onReplayClick(() => this.handleReplay());
+    this.view.onMenuClick(() => this.handleBackToMenu());
+  }
+
+  /**
+   * Affiche la vue de fin de partie.
    */
   show(data) {
     const mode = this.appController.getGameMode() || data.gameMode;
     this.view.show(data, mode);
+  }
+
+  /**
+   * Cache la vue de fin de partie.
+   */
+  hide() {
+    this.view.hide();
   }
 
   /**
@@ -35,7 +50,7 @@ export default class EndGameController {
     const mode = this.appController.getGameMode();
 
     if (!mode) {
-      console.error("Impossible de rejouer : pas de gameMode détecté");
+      console.error("[EndGameController] Impossible de rejouer : pas de gameMode détecté");
       return;
     }
 

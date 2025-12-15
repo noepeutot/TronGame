@@ -8,7 +8,7 @@ const WebSocketServer = require("websocket").server;
 // Configuration et services
 const connectDB = require("./config/db.js");
 const { getLeaderboard } = require("./services/playerService.js");
-const { addGame, getPlayerHistory } = require("./services/gameService.js");
+const { getPlayerHistory } = require("./services/gameService.js");
 
 // Gestionnaires (singletons)
 const AuthManager = require("./managers/AuthManager.js");

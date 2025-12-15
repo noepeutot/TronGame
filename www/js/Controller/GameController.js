@@ -107,9 +107,10 @@ export default class GameController {
 
             case "GAME_END":
                 this.stop();
-
+                // Cacher la vue de jeu avant d'afficher l'écran de fin
+                this.gameView.hide();
                 // Afficher le gagnant et le classement
-                this.endGameController.show(msg.data); // console.log(msg.data);
+                this.endGameController.show(msg.data);
                 break;
         }
     }

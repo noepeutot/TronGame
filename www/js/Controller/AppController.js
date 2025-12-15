@@ -4,7 +4,6 @@ import LeaderboardView from "../View/LeaderboardView.js";
 import LoginView from "../View/LoginView.js";
 import RegisterView from "../View/RegisterView.js";
 import StartView from "../View/StartView.js";
-import EndGameView from "../View/EndGameView.js";
 
 import GameController from "./GameController.js";
 import LoginController from "./LoginController.js";
@@ -40,8 +39,6 @@ export default class AppController {
         this.loginView = new LoginView();
         this.registerView = new RegisterView();
         this.startView = new StartView();
-        this.endGameView = new EndGameView();
-
         // Instanciation des contrôleurs de vues
         this.loginController = new LoginController();
         this.registerController = new RegisterController();
@@ -49,7 +46,7 @@ export default class AppController {
         this.leaderboardController = new LeaderboardController();
         this.queueController = new QueueController();
         this.lobbyController = new LobbyController();
-        this.endGameController = new EndGameController(this, this.endGameView);
+        this.endGameController = new EndGameController();
 
         this.gameMode = null;           // Mode de jeu sélectionné
 
@@ -220,7 +217,7 @@ export default class AppController {
     hideAllViews() {
         [this.homeView, this.queueController.view, this.gameView, this.leaderboardView,
         this.loginView, this.registerView, this.startView, this.lobbyController.view,
-        this.lobbyController.waitingView, this.endGameView].forEach(v => v.hide());
+        this.lobbyController.waitingView, this.endGameController.view].forEach(v => v.hide());
     }
 
     // --- Méthodes de navigation vers les différentes vues ---

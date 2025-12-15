@@ -205,9 +205,8 @@
     <!-- ============ CLASSEMENT ============ -->
     <section id="view-classement" class="view hidden">
         <h1 class="page-title">TRON GAME</h1>
-        <div class="app-container list-container">
-            <button id="btnRetourAccueil" class="btn-secondary" style="width: auto; margin-bottom: 20px;">← Retour à
-                l'accueil</button>
+        <main class="app-container list-container">
+            <button id="btnRetourAccueil" class="btn-secondary w-auto mb-lg">⭠ Retour à l'accueil</button>
 
             <!-- Onglets Classement/Historique au niveau du titre -->
             <div class="tabs-header">
@@ -218,18 +217,18 @@
             <!-- SECTION CLASSEMENT -->
             <div id="sectionClassement">
                 <!-- Sélecteur de mode de jeu -->
-                <div class="card" style="margin-bottom: 20px;">
-                    <p class="form-label" style="margin-bottom: 10px;">Mode de jeu :</p>
+                <article class="card mb-lg">
+                    <p class="form-label mb-sm">Mode de jeu :</p>
                     <div class="btn-group" id="leaderboardModeButtons">
                         <button id="modeSoloBtn" class="btn-mode" data-mode="SOLO">Solo</button>
                         <button id="mode2PlayersBtn" class="btn-mode" data-mode="TWO_PLAYERS">2 joueurs</button>
                         <button id="mode4PlayersBtn" class="btn-mode active" data-mode="FOUR_PLAYERS">4 joueurs</button>
                     </div>
-                </div>
+                </article>
 
                 <!-- Tableau rang du joueur connecté -->
-                <div id="playerRank" class="card">
-                    <h3 class="title" style="margin-bottom: 15px;">Votre Rang</h3>
+                <article id="playerRank" class="card">
+                    <h3 class="title mb-md">Votre Rang</h3>
                     <div class="table-wrapper">
                         <table>
                             <thead>
@@ -243,11 +242,11 @@
                             <tbody id="playerRankBody"></tbody>
                         </table>
                     </div>
-                </div>
+                </article>
 
                 <!-- Tableau classement global -->
-                <div class="card">
-                    <h3 class="title" style="margin-bottom: 15px;">Classement des joueurs</h3>
+                <article class="card">
+                    <h3 class="title mb-md">Classement des joueurs</h3>
                     <div class="table-wrapper">
                         <table>
                             <thead>
@@ -263,23 +262,23 @@
                     </div>
                     <!-- Gestion des pages -->
                     <div id="paginationControls" class="pagination"></div>
-                </div>
+                </article>
             </div>
 
             <!-- SECTION HISTORIQUE -->
             <div id="sectionHistorique" class="hidden">
                 <!-- Sélecteur de mode de jeu pour l'historique -->
-                <div class="card" style="margin-bottom: 20px;">
-                    <p class="form-label" style="margin-bottom: 10px;">Mode de jeu :</p>
+                <article class="card mb-lg">
+                    <p class="form-label mb-sm">Mode de jeu :</p>
                     <div class="btn-group" id="historyModeButtons">
                         <button id="historyModeSoloBtn" class="btn-mode active" data-mode="SOLO">Solo</button>
                         <button id="historyMode2PlayersBtn" class="btn-mode" data-mode="TWO_PLAYERS">2 joueurs</button>
                         <button id="historyMode4PlayersBtn" class="btn-mode" data-mode="FOUR_PLAYERS">4 joueurs</button>
                     </div>
-                </div>
+                </article>
 
-                <div class="card">
-                    <h3 class="title" style="margin-bottom: 15px;">Historique de vos parties</h3>
+                <article class="card">
+                    <h3 class="title mb-md">Historique de vos parties</h3>
                     <div class="table-wrapper">
                         <table>
                             <thead>
@@ -294,22 +293,22 @@
                     </div>
                     <!-- Gestion des pages pour l'historique -->
                     <div id="historyPaginationControls" class="pagination"></div>
-                </div>
+                </article>
             </div>
-        </div>
-    </div>
+        </main>
+    </section>
 
-    <!-- ÉCRAN DE FIN DE PARTIE -->
-    <div id="end-screen" class="view hidden">
+    <!-- ============ FIN DE PARTIE ============ -->
+    <section id="view-end-game" class="view hidden">
         <h1 class="page-title">TRON GAME</h1>
-        <div class="app-container content-container">
+        <main class="app-container content-container">
             <h2 class="title">Fin de la partie</h2>
 
             <!-- MULTI  : affichage du pseudo du vainqueur et classement -->
             <h3 id="winner-title" class="subtitle">Vainqueur : <span id="winner-name"></span></h3>
 
-            <div id="end-ranking-wrapper">
-                <h3 class="title">Classement</h3>
+            <article id="end-ranking-wrapper">
+                <h3 class="title mb-md">Classement</h3>
                 <table>
                     <thead>
                         <tr>
@@ -321,17 +320,16 @@
                     </thead>
                     <tbody id="end-ranking-body"></tbody>
                 </table>
-            </div>
+            </article>
 
             <!-- SOLO : juste le score de la personne -->
             <h3 id="solo-score" class="subtitle hidden"></h3>
-            <br />
             <div class="btn-group">
                 <button id="btn-replay" class="btn-secondary">Rejouer</button>
                 <button id="btn-menu" class="btn-secondary">Retour au menu</button>
             </div>
-        </div>
-    </div>
+        </main>
+    </section>
 
     <script type="module" src="./js/main.js"></script>
 </body>
