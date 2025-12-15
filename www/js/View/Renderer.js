@@ -27,27 +27,31 @@ export default class Renderer {
      */
     drawPlayer(player) {
         const { ctx, cellSize } = this;
-        ctx.fillStyle = player.color;
 
-        // Dessiner toute la trace (positions précédentes)
+        const trailColor = player.alive ? player.color : "#777777"; // gris si mort
+        const headColor  = player.alive ? player.color : "#777777";
+
+        // 1) Trace
+        ctx.fillStyle = trailColor;
         for (const pos of player.trail) {
             ctx.fillRect(pos.x * cellSize, pos.y * cellSize, cellSize, cellSize);
         }
 
-        // Dessiner la tête (position actuelle)
+        // 2) Tête
+        ctx.fillStyle = headColor;
         ctx.fillRect(player.x * cellSize, player.y * cellSize, cellSize, cellSize);
 
-        // Dessiner le pseudo au-dessus
+        // 3) Indicateur joueur local (optionnel : seulement si vivant)
         ctx.textAlign = "center";
         ctx.font = "10px Arial";
 
-        if (player.isLocal) {
-            // Joueur local : Pseudo en JAUNE + Indicateur "▼"
+        if (player.isLocal && player.alive) {
             ctx.fillStyle = "#FFFF00";
             ctx.fillText("▼", (player.x * cellSize) + (cellSize / 2), (player.y * cellSize) - 2);
             ctx.fillText("VOUS", (player.x * cellSize) + (cellSize / 2), (player.y * cellSize) - 12);
         }
     }
+
 
     /**
      * Dessine l'état complet du jeu.
