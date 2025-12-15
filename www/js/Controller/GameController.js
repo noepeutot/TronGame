@@ -11,8 +11,9 @@ export default class GameController {
      * Crée le contrôleur de jeu.
      * @param {Object} gameView - Vue du jeu (contient le canvas et l'UI)
      * @param {WebSocket} websocket - Connexion WebSocket au serveur
-     */
-    constructor(gameView, websocket) {
+     * @param {Object} endGameController - Contrôleur de l'écran de fin de jeu
+    */
+    constructor(gameView, websocket, endGameController) {
         this.gameView = gameView;
         this.ws = websocket;
         this.game = null;
@@ -20,6 +21,7 @@ export default class GameController {
         this.playerController = null;
         this.playerName = sessionStorage.getItem('playerName') || 'Joueur';
         this.isRunning = false;
+        this.endGameController = endGameController; // Contrôleur de l'écran de fin de jeu
     }
 
     /**
@@ -51,7 +53,12 @@ export default class GameController {
             // Ajouter les adversaires
             gameData.players.forEach(p => {
                 if (p.pseudo !== this.playerName) {
-                    this.game.addRemotePlayer(p.pseudo, p.color, p.position.x, p.position.y, p.direction);
+                    const remotePlayer = this.game.addRemotePlayer(p.pseudo, p.color, p.position.x, p.position.y, p.direction);
+                    // Réinitialiser aussi les scores des joueurs distants
+                    if (remotePlayer) {
+                        remotePlayer.score = 0;
+                        remotePlayer.kills = 0;
+                    }
                 }
             });
         }
@@ -100,6 +107,9 @@ export default class GameController {
 
             case "GAME_END":
                 this.stop();
+
+                // Afficher le gagnant et le classement
+                this.endGameController.show(msg.data); // console.log(msg.data);
                 break;
         }
     }

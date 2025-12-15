@@ -1,10 +1,19 @@
 const mongoose = require("mongoose");
 
 /**
- * Schéma des statistiques par mode de jeu.
- * Utilisé pour suivre les performances d'un joueur dans chaque mode.
+ * Schéma des statistiques pour le mode SOLO.
+ * En SOLO, il n'y a pas de concept de victoire.
  */
-const modeStatsSchema = new mongoose.Schema({
+const soloStatsSchema = new mongoose.Schema({
+  games_played: { type: Number, default: 0 },  // Parties jouées en solo
+  score_total: { type: Number, default: 0 }    // Score cumulé en solo
+}, { _id: false });
+
+/**
+ * Schéma des statistiques pour les modes multijoueurs.
+ * Utilisé pour TWO_PLAYERS et FOUR_PLAYERS.
+ */
+const multiStatsSchema = new mongoose.Schema({
   games_played: { type: Number, default: 0 },  // Parties jouées dans ce mode
   games_won: { type: Number, default: 0 },     // Parties gagnées dans ce mode
   score_total: { type: Number, default: 0 }    // Score cumulé dans ce mode
@@ -21,9 +30,9 @@ const playerSchema = new mongoose.Schema({
 
   // Statistiques par mode de jeu
   stats: {
-    SOLO: { type: modeStatsSchema, default: () => ({}) },
-    TWO_PLAYERS: { type: modeStatsSchema, default: () => ({}) },
-    FOUR_PLAYERS: { type: modeStatsSchema, default: () => ({}) }
+    SOLO: { type: soloStatsSchema, default: () => ({}) },
+    TWO_PLAYERS: { type: multiStatsSchema, default: () => ({}) },
+    FOUR_PLAYERS: { type: multiStatsSchema, default: () => ({}) }
   },
 
   created_at: { type: Date, default: Date.now }, // Date de création du compte

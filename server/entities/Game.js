@@ -13,11 +13,13 @@ class Game {
    * @param {Array<{pseudo: string, connection: WebSocket}>} playersData - Liste des joueurs
    * @param {string} gameMode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
    * @param {number} [gridSize=50] - Taille de la grille de jeu
+   * @param {Object} gameManager - Référence au GameManager pour nettoyage
    */
-  constructor(gameId, playersData, gameMode, gridSize = 50) {
+  constructor(gameId, playersData, gameMode, gridSize = 50, gameManager = null) {
     this.gameId = gameId;
     this.gameMode = gameMode;
     this.gridSize = gridSize;
+    this.gameManager = gameManager; // Référence pour nettoyage
     this.state = "WAITING";     // État: WAITING, PLAYING, FINISHED
     this.startTime = null;      // Timestamp de début
     this.endTime = null;        // Timestamp de fin
@@ -199,15 +201,27 @@ class Game {
     this.endTime = Date.now();
     if (this.tickInterval) clearInterval(this.tickInterval);
 
-    // Marquer le gagnant
+    // Recalculer les scores finaux pour TOUS les joueurs
+    // Formule : (Temps survie × 10) + (Kills × 100) + (Bonus gagnant × 200)
+    const POINTS_PER_SECOND = 10;
+    const POINTS_PER_KILL = 100;
+    const WINNER_BONUS = 200;
+
+    // Déterminer le gagnant : le dernier survivant (seulement en mode multijoueur)
     const lastSurvivor = this.players.find(p => p.alive);
-    if (lastSurvivor) lastSurvivor.winner = true;
+    if (lastSurvivor && this.gameMode !== 'SOLO') {
+      lastSurvivor.winner = true;
+    }
 
     // Calculer les scores finaux
     this.players.forEach(p => {
       const survivalEnd = p.alive ? this.endTime : (p.deathTime || this.endTime);
-      const survivalTime = Math.floor((survivalEnd - this.startTime) / 100);
-      p.score = (survivalTime * 10) + (p.kills * 100) + (p.winner ? 200 : 0);
+      const survivalTime = Math.floor((survivalEnd - this.startTime) / 1000);
+
+      // Score = survie + kills + bonus gagnant (pas de bonus en SOLO)
+      p.score = (survivalTime * POINTS_PER_SECOND)
+        + (p.kills * POINTS_PER_KILL)
+        + (p.winner && this.gameMode !== 'SOLO' ? WINNER_BONUS : 0);
     });
 
     // Classer les joueurs
@@ -219,15 +233,32 @@ class Game {
     console.log(`[Game ${this.gameId}] Terminée. Gagnant: ${lastSurvivor?.pseudo || 'aucun'}`);
     this.broadcastGameEnd(ranking);
 
-    // Sauvegarder en base de données
+    // Nettoyer la partie immédiatement après avoir notifié les clients
+    if (this.gameManager) {
+      this.gameManager.cleanupGame(this.gameId);
+    }
+
+    // Sauvegarder la partie en base de données
     try {
-      await addGame(ranking.map(p => ({
-        pseudo: p.pseudo, score: p.score, winner: p.winner || false
-      })), this.gameMode);
-    } catch (err) {
-      console.error(`[Game ${this.gameId}] Erreur BD:`, err.message);
+      const playersData = ranking.map(p => {
+        const playerData = {
+          pseudo: p.pseudo,
+          score: p.score
+        };
+        // En mode multijoueur, ajouter le winner
+        if (this.gameMode !== 'SOLO') {
+          playerData.winner = p.winner || false;
+        }
+        return playerData;
+      });
+      await addGame(playersData, this.gameMode);
+      console.log(`[Game ${this.gameId}] Sauvegardée en BD (mode: ${this.gameMode})`);
+    } catch (error) {
+      console.error(`[Game ${this.gameId}] Erreur sauvegarde BD:`, error.message);
     }
   }
+
+  // ========== MÉTHODES DE BROADCAST ==========
 
   /**
    * Envoie l'état complet du jeu à tous les clients.

@@ -8,6 +8,7 @@ const WebSocketServer = require("websocket").server;
 // Configuration et services
 const connectDB = require("./config/db.js");
 const { getLeaderboard } = require("./services/playerService.js");
+const { addGame, getPlayerHistory } = require("./services/gameService.js");
 
 // Gestionnaires (singletons)
 const AuthManager = require("./managers/AuthManager.js");
@@ -55,6 +56,12 @@ wsServer.on('request', function (request) {
                 case "LEADERBOARD":
                     // Récupérer le leaderboard pour le mode demandé (défaut: FOUR_PLAYERS)
                     connection.sendUTF(JSON.stringify(await getLeaderboard(data.gameMode)));
+                    break;
+
+                // === HISTORIQUE DES PARTIES ===
+                case "PLAYER_HISTORY":
+                    // Récupérer l'historique des parties du joueur
+                    connection.sendUTF(JSON.stringify(await getPlayerHistory(data.pseudo)));
                     break;
 
                 // === FILE D'ATTENTE ===

@@ -94,7 +94,8 @@ async function getLeaderboard(gameMode = "FOUR_PLAYERS") {
     const modeStats = player.stats?.[gameMode] || { games_played: 0, games_won: 0, score_total: 0 };
     const played = modeStats.games_played || 0;
     const won = modeStats.games_won || 0;
-    const winrate = played > 0 ? Math.round((won / played) * 100) : 0;
+    // En mode SOLO, pas de winrate (pas de concept de victoire)
+    const winrate = gameMode === 'SOLO' ? '-' : (played > 0 ? Math.round((won / played) * 100) : 0);
 
     return {
       rank: index + 1,
@@ -129,7 +130,8 @@ async function getPlayerRank(pseudo, gameMode = "FOUR_PLAYERS") {
     const modeStats = player.stats?.[gameMode] || { games_played: 0, games_won: 0, score_total: 0 };
     const played = modeStats.games_played || 0;
     const won = modeStats.games_won || 0;
-    const winrate = played > 0 ? Math.round((won / played) * 100) : 0;
+    // En mode SOLO, pas de winrate (pas de concept de victoire)
+    const winrate = gameMode === 'SOLO' ? '-' : (played > 0 ? Math.round((won / played) * 100) : 0);
 
     return {
       rank: index + 1,

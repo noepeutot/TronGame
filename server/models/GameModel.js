@@ -12,7 +12,7 @@ const gamePlayerSchema = new mongoose.Schema(
       required: true
     },
     score: { type: Number, default: 0 },      // Score obtenu dans la partie
-    winner: { type: Boolean, default: false } // A gagné la partie ?
+    winner: { type: Boolean }                 // A gagné la partie ? (non présent en SOLO)
   },
   { _id: false } // Pas d'_id pour les sous-documents
 );

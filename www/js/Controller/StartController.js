@@ -48,6 +48,7 @@ export default class StartController {
    */
   handleStartGame(gameMode) {
     this.hide();
+    this.appController.setGameMode(gameMode);
     const ws = this.appController.ws;
     if (ws?.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'JOIN_QUEUE', gameMode }));

@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Tron Game - Jeu multijoueur en ligne">
     <title>Tron Game</title>
+    <link rel="icon" type="image/png" href="img/favicon.png">
     <link rel="stylesheet" href="css/index.css">
 </head>
 
@@ -79,7 +80,7 @@
             <nav class="btn-group flex-column">
                 <button id="btnFindGame" class="btn-secondary">Partie rapide</button>
                 <button id="btnFindLobby" class="btn-secondary">Trouver un lobby</button>
-                <button id="btnVoirClassement" class="btn-secondary">Voir le classement</button>
+                <button id="btnVoirClassement" class="btn-secondary">Classement et Historique</button>
             </nav>
         </main>
     </section>
@@ -204,59 +205,133 @@
     <!-- ============ CLASSEMENT ============ -->
     <section id="view-classement" class="view hidden">
         <h1 class="page-title">TRON GAME</h1>
-        <main class="app-container list-container">
-            <h2 class="title text-center">CLASSEMENT</h2>
+        <div class="app-container list-container">
+            <button id="btnRetourAccueil" class="btn-secondary" style="width: auto; margin-bottom: 20px;">← Retour à
+                l'accueil</button>
 
-            <button id="btnRetourAccueil" class="btn-secondary w-auto mb-lg">⭠ Retour à l'accueil</button>
+            <!-- Onglets Classement/Historique au niveau du titre -->
+            <div class="tabs-header">
+                <button id="tabClassement" class="tab-btn active" data-tab="classement">CLASSEMENT</button>
+                <button id="tabHistorique" class="tab-btn" data-tab="historique">HISTORIQUE</button>
+            </div>
 
-            <!-- Sélecteur de mode de jeu -->
-            <article class="card mb-lg">
-                <p class="form-label mb-sm">Mode de jeu :</p>
-                <nav class="btn-group" id="leaderboardModeButtons">
-                    <button id="modeSoloBtn" class="btn-mode" data-mode="SOLO">Solo</button>
-                    <button id="mode2PlayersBtn" class="btn-mode" data-mode="TWO_PLAYERS">2 joueurs</button>
-                    <button id="mode4PlayersBtn" class="btn-mode active" data-mode="FOUR_PLAYERS">4 joueurs</button>
-                </nav>
-            </article>
-
-            <!-- Rang du joueur connecté -->
-            <article id="playerRank" class="card">
-                <h3 class="title mb-md">Votre Rang</h3>
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Rang</th>
-                                <th>Joueur</th>
-                                <th>Score cumulé</th>
-                                <th>% de victoires</th>
-                            </tr>
-                        </thead>
-                        <tbody id="playerRankBody"></tbody>
-                    </table>
+            <!-- SECTION CLASSEMENT -->
+            <div id="sectionClassement">
+                <!-- Sélecteur de mode de jeu -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <p class="form-label" style="margin-bottom: 10px;">Mode de jeu :</p>
+                    <div class="btn-group" id="leaderboardModeButtons">
+                        <button id="modeSoloBtn" class="btn-mode" data-mode="SOLO">Solo</button>
+                        <button id="mode2PlayersBtn" class="btn-mode" data-mode="TWO_PLAYERS">2 joueurs</button>
+                        <button id="mode4PlayersBtn" class="btn-mode active" data-mode="FOUR_PLAYERS">4 joueurs</button>
+                    </div>
                 </div>
-            </article>
 
-            <!-- Classement global -->
-            <article class="card">
-                <h3 class="title mb-md">Classement des joueurs</h3>
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Rang</th>
-                                <th>Joueur</th>
-                                <th>Score cumulé</th>
-                                <th>% de victoires</th>
-                            </tr>
-                        </thead>
-                        <tbody id="classementBody"></tbody>
-                    </table>
+                <!-- Tableau rang du joueur connecté -->
+                <div id="playerRank" class="card">
+                    <h3 class="title" style="margin-bottom: 15px;">Votre Rang</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rang</th>
+                                    <th>Joueur</th>
+                                    <th>Score cumulé</th>
+                                    <th>% de victoires</th>
+                                </tr>
+                            </thead>
+                            <tbody id="playerRankBody"></tbody>
+                        </table>
+                    </div>
                 </div>
-                <nav id="paginationControls" class="pagination"></nav>
-            </article>
-        </main>
-    </section>
+
+                <!-- Tableau classement global -->
+                <div class="card">
+                    <h3 class="title" style="margin-bottom: 15px;">Classement des joueurs</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rang</th>
+                                    <th>Joueur</th>
+                                    <th>Score cumulé</th>
+                                    <th>% de victoires</th>
+                                </tr>
+                            </thead>
+                            <tbody id="classementBody"></tbody>
+                        </table>
+                    </div>
+                    <!-- Gestion des pages -->
+                    <div id="paginationControls" class="pagination"></div>
+                </div>
+            </div>
+
+            <!-- SECTION HISTORIQUE -->
+            <div id="sectionHistorique" class="hidden">
+                <!-- Sélecteur de mode de jeu pour l'historique -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <p class="form-label" style="margin-bottom: 10px;">Mode de jeu :</p>
+                    <div class="btn-group" id="historyModeButtons">
+                        <button id="historyModeSoloBtn" class="btn-mode active" data-mode="SOLO">Solo</button>
+                        <button id="historyMode2PlayersBtn" class="btn-mode" data-mode="TWO_PLAYERS">2 joueurs</button>
+                        <button id="historyMode4PlayersBtn" class="btn-mode" data-mode="FOUR_PLAYERS">4 joueurs</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="title" style="margin-bottom: 15px;">Historique de vos parties</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr id="historyTableHeader">
+                                    <th>Date</th>
+                                    <th>Score</th>
+                                    <th>Joueurs</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyBody"></tbody>
+                        </table>
+                    </div>
+                    <!-- Gestion des pages pour l'historique -->
+                    <div id="historyPaginationControls" class="pagination"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÉCRAN DE FIN DE PARTIE -->
+    <div id="end-screen" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <div class="app-container content-container">
+            <h2 class="title">Fin de la partie</h2>
+
+            <!-- MULTI  : affichage du pseudo du vainqueur et classement -->
+            <h3 id="winner-title" class="subtitle">Vainqueur : <span id="winner-name"></span></h3>
+
+            <div id="end-ranking-wrapper">
+                <h3 class="title">Classement</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rang</th>
+                            <th>Pseudo</th>
+                            <th>Score</th>
+                            <th>Kill(s)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="end-ranking-body"></tbody>
+                </table>
+            </div>
+
+            <!-- SOLO : juste le score de la personne -->
+            <h3 id="solo-score" class="subtitle hidden"></h3>
+            <br />
+            <div class="btn-group">
+                <button id="btn-replay" class="btn-secondary">Rejouer</button>
+                <button id="btn-menu" class="btn-secondary">Retour au menu</button>
+            </div>
+        </div>
+    </div>
 
     <script type="module" src="./js/main.js"></script>
 </body>

@@ -4,6 +4,7 @@ import LeaderboardView from "../View/LeaderboardView.js";
 import LoginView from "../View/LoginView.js";
 import RegisterView from "../View/RegisterView.js";
 import StartView from "../View/StartView.js";
+import EndGameView from "../View/EndGameView.js";
 
 import GameController from "./GameController.js";
 import LoginController from "./LoginController.js";
@@ -12,6 +13,7 @@ import StartController from "./StartController.js";
 import LeaderboardController from "./LeaderboardController.js";
 import QueueController from "./QueueController.js";
 import LobbyController from "./LobbyController.js";
+import EndGameController from "./EndGameController.js";
 
 /**
  * Contrôleur principal de l'application Tron.
@@ -38,6 +40,7 @@ export default class AppController {
         this.loginView = new LoginView();
         this.registerView = new RegisterView();
         this.startView = new StartView();
+        this.endGameView = new EndGameView();
 
         // Instanciation des contrôleurs de vues
         this.loginController = new LoginController();
@@ -46,10 +49,14 @@ export default class AppController {
         this.leaderboardController = new LeaderboardController();
         this.queueController = new QueueController();
         this.lobbyController = new LobbyController();
+        this.endGameController = new EndGameController(this, this.endGameView);
+
+        this.gameMode = null;           // Mode de jeu sélectionné
 
         this.gameController = null;  // Créé quand une partie démarre
         this.ws = null;              // Connexion WebSocket
         this.playerName = null;      // Pseudo du joueur connecté
+        this.pendingGameMode = null; // Mode en attente de confirmation
 
         this.init();
     }
@@ -107,12 +114,16 @@ export default class AppController {
 
             // File d'attente et partie
             case "JOIN_QUEUE_SUCCESS":
-                this.showQueue();  // Afficher la queue
+                if (this.pendingGameMode !== "SOLO") {
+                    this.showQueue();  // Afficher la queue
+                }
+                this.pendingGameMode = null;
                 break;
             case "JOIN_QUEUE_ERROR":
                 console.error("[Queue] Erreur:", msg.data.message);
                 alert(msg.data.message);  // Afficher l'erreur à l'utilisateur
                 this.showHome();
+
                 break;
 
             case "GAME_STARTING":
@@ -123,6 +134,15 @@ export default class AppController {
             case "LEADERBOARD_SUCCESS":
                 // Passer le gameMode reçu au contrôleur
                 this.leaderboardController.updateLeaderboard(msg.data.players, msg.data.gameMode);
+                break;
+
+            // Historique des parties
+            case "PLAYER_HISTORY":
+                this.leaderboardController.updateHistory(msg.data);
+                break;
+            case "PLAYER_HISTORY_ERROR":
+                console.error("Erreur historique:", msg.data.message);
+                this.leaderboardController.updateHistory([]);
                 break;
 
             // Lobby
@@ -200,19 +220,28 @@ export default class AppController {
     hideAllViews() {
         [this.homeView, this.queueController.view, this.gameView, this.leaderboardView,
         this.loginView, this.registerView, this.startView, this.lobbyController.view,
-        this.lobbyController.waitingView].forEach(v => v.hide());
+        this.lobbyController.waitingView, this.endGameView].forEach(v => v.hide());
     }
 
     // --- Méthodes de navigation vers les différentes vues ---
 
+    /** Affiche l'écran de connexion. */
     showLogin() { this.hideAllViews(); this.loginController.show(); }
+
+    /** Affiche l'écran d'inscription. */
     showRegister() { this.hideAllViews(); this.registerController.show(); }
+
+    /** Affiche l'écran de sélection du mode de jeu. */
     showStart() { this.hideAllViews(); this.startController.show(); }
+
+    /** Affiche l'écran d'accueil avec le nom du joueur. */
     showHome() { this.homeView.setPlayerName(this.playerName); this.navigate("home"); }
     showQueue() { this.hideAllViews(); this.queueController.show(); }
     showLobby() { this.hideAllViews(); this.lobbyController.show(); }
     showLeaderboard() {
         this.hideAllViews();
+        // Réinitialiser l'historique pour forcer le rechargement
+        this.leaderboardController.resetHistory();
         this.leaderboardController.show();
         this.leaderboardController.displayLeaderboard();
     }
@@ -236,17 +265,40 @@ export default class AppController {
     }
 
     /**
+     * Demande l'historique des parties du joueur connecté.
+     */
+    requestPlayerHistory() {
+        this.sendMessage({ type: "PLAYER_HISTORY", pseudo: this.playerName });
+    }
+
+    /**
+     * Quitte la file d'attente et retourne à l'accueil.
+     */
+    handleLeaveQueue() {
+        this.sendMessage({ type: "LEAVE_QUEUE" });
+        this.showHome();
+    }
+
+    /**
      * Affiche le countdown et démarre la partie.
      * Appelé quand le serveur envoie GAME_STARTING.
      * @param {Object} data - Données de la partie (players, gridSize, startTime)
      */
     showGameCountdown(data) {
         this.navigate("game");
+        this.gameView.reset();  // Réinitialiser complètement la vue du jeu
         this.gameView.setPlayerName(this.playerName);
 
         // Créer le contrôleur de jeu et l'initialiser
-        this.gameController = new GameController(this.gameView, this.ws);
+        this.gameController = new GameController(
+            this.gameView,
+            this.ws,
+            this.endGameController
+        );
         this.gameController.startFromServer(data);
+
+        // Forcer le score à 0 après l'initialisation
+        this.gameView.updateScore(0);
 
         // Calculer le délai jusqu'au startTime du serveur
         const delay = Math.max(0, data.startTime - Date.now());
@@ -281,11 +333,56 @@ export default class AppController {
     }
 
     /**
+     * Définit le mode de jeu actuel.
+     * @param {string} mode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
+     */
+    setGameMode(mode) {
+        this.gameMode = mode;
+    }
+
+    /**
+     * Retourne le mode de jeu actuel.
+     * @returns {string|null} Mode de jeu ou null si non défini
+     */
+    getGameMode() {
+        return this.gameMode;
+    }
+
+    /**
+     * Réinitialise le mode de jeu à null.
+     */
+    resetGameMode() {
+        this.gameMode = null;
+    }
+
+    /**
+     * Nettoie le contrôleur de jeu et cache toutes les vues.
+     */
+    cleanGame() {
+        if (this.gameController) {
+            this.gameController = null;
+        }
+        this.hideAllViews();
+    }
+
+    /**
+     * Retourne à l'écran d'accueil.
+     */
+    goToHome() {
+        this.hideAllViews();
+        this.homeView.setPlayerName(this.playerName);
+        this.homeView.show();
+    }
+
+    /**
      * Envoie un message au serveur via WebSocket.
      * @param {Object} message - Message à envoyer
      */
     sendMessage(message) {
         if (this.ws?.readyState === WebSocket.OPEN) {
+            if (message.type === "JOIN_QUEUE") {
+                this.pendingGameMode = message.gameMode;
+            }
             this.ws.send(JSON.stringify(message));
         }
     }
