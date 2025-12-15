@@ -82,7 +82,13 @@ export default class AppController {
         this.ws = new WebSocket("ws://localhost:9898");
 
         this.ws.onopen = () => console.log("[WS] Connecté au serveur");
-        this.ws.onmessage = (e) => this.handleServerMessage(JSON.parse(e.data));
+        this.ws.onmessage = (e) => {
+            try {
+                this.handleServerMessage(JSON.parse(e.data));
+            } catch {
+                console.log("[WS] message non JSON:", e.data);
+            }
+        };
         this.ws.onclose = () => sessionStorage.removeItem("playerName");
     }
 
