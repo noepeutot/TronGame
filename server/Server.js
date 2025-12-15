@@ -24,6 +24,9 @@ const authManager = new AuthManager();
 const queueManager = new QueueManager();
 const gameManager = new GameManager();
 
+// Lier les gestionnaires entre eux
+gameManager.setQueueManager(queueManager);
+
 // Démarrage du serveur
 server.listen(9898, () => console.log("[Server] Écoute sur le port 9898"));
 
@@ -67,6 +70,24 @@ wsServer.on('request', function (request) {
                     const gameData = queueManager.handleJoinQueue(connection, authManager, gameManager, data.gameMode);
                     if (gameData) {
                         gameManager.createGame(gameData.players, gameData.gameMode);
+                    }
+                    break;
+
+                // === REMATCH ===
+                case "REQUEST_REMATCH":
+                    const pseudo = authManager.getPseudo(connection);
+                    if (!pseudo) {
+                        connection.sendUTF(JSON.stringify({
+                            type: "REMATCH_ERROR",
+                            data: { message: "Vous devez être connecté." }
+                        }));
+                        break;
+                    }
+
+                    // Si tous les joueurs sont prêts, créer la partie immédiatement
+                    const rematchData = gameManager.handleRematchRequest(pseudo, data.gameId, connection);
+                    if (rematchData) {
+                        gameManager.createGame(rematchData.players, rematchData.gameMode);
                     }
                     break;
 

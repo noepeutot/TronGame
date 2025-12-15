@@ -614,6 +614,19 @@ canvas {
         width: 100%;
     }
 
+    /* Le tableau reste en format normal sur tablette */
+    table {
+        font-size: 0.95em;
+    }
+
+    table th,
+    table td {
+        padding: 10px 8px;
+    }
+}
+
+/* Mode carte uniquement pour les petits écrans */
+@media (max-width: 560px) {
     table thead {
         display: none;
     }
@@ -633,12 +646,28 @@ canvas {
         font-size: 1rem;
         padding: 6px 0;
         border-bottom: none;
+        text-align: right;
     }
 
     table td::before {
         content: attr(data-label);
         font-weight: bold;
         color: var(--color-primary);
+        min-width: 100px;
+    }
+
+    /* Style spécifique pour le tableau de fin */
+    #end-ranking-body tr {
+        position: relative;
+        padding-left: 15px;
+    }
+
+    #end-ranking-body td:first-child::before {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        font-size: 1.2em;
+        content: "#" attr(data-label);
     }
 }
 
@@ -651,11 +680,55 @@ canvas {
     .register-container {
         padding: 25px 20px;
     }
+
+    .content-container {
+        padding: 20px 10px;
+    }
+
+    .title {
+        font-size: 1.5em;
+    }
+
+    .subtitle {
+        font-size: 1.2em;
+    }
+
+    #end-ranking-wrapper {
+        max-width: 100%;
+    }
+
+    .rematch-status {
+        margin: 15px 0;
+        padding: 10px;
+    }
+
+    .rematch-timer {
+        font-size: 18px;
+    }
+
+    .rematch-info {
+        font-size: 14px;
+    }
+
+    .rematch-player {
+        padding: 6px 10px;
+        font-size: 0.9em;
+    }
 }
 
 /* ============================================================
    END SCREEN
    ============================================================ */
+#end-ranking-wrapper {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+#end-ranking-wrapper .table-wrapper {
+    margin-top: 15px;
+}
+
 #end-screen {
     position: absolute;
     top: 0; left: 0;
@@ -697,4 +770,53 @@ canvas {
     border: 1px solid var(--color-primary);
     background: rgba(0,255,255,0.1);
     border-radius: var(--border-radius-sm);
+}
+
+/* REMATCH STATUS */
+.rematch-status {
+    margin: 20px 0;
+    padding: 15px;
+    border: 2px solid var(--color-primary);
+    border-radius: var(--border-radius-md);
+    background: rgba(0,255,255,0.05);
+    text-align: center;
+}
+
+.rematch-timer {
+    font-size: 20px;
+    font-weight: bold;
+    color: var(--color-primary);
+    margin-bottom: 10px;
+}
+
+.rematch-info {
+    font-size: 16px;
+    margin: 10px 0;
+}
+
+.rematch-players {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.rematch-player {
+    padding: 8px 15px;
+    border-radius: var(--border-radius-sm);
+    border: 1px solid var(--color-border);
+    background: rgba(0,0,0,0.3);
+}
+
+.rematch-player.ready {
+    border-color: #00ff00;
+    color: #00ff00;
+    background: rgba(0,255,0,0.1);
+}
+
+.rematch-player.waiting {
+    border-color: #ffaa00;
+    color: #ffaa00;
+    background: rgba(255,170,0,0.1);
 }

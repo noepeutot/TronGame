@@ -38,6 +38,7 @@ export default class AppController {
         this.endGameController = new EndGameController(this, this.endGameView);
 
         this.gameMode = null;           // Mode de jeu sélectionné
+        this.currentGameId = null;      // ID de la partie en cours/terminée
 
         this.gameController = null;  // Créé quand une partie démarre
         this.ws = null;              // Connexion WebSocket
@@ -126,6 +127,20 @@ export default class AppController {
                 this.leaderboardController.updateHistory([]);
                 break;
 
+            // Messages de rematch
+            case "REMATCH_TIMER":
+                this.endGameController.startRematchTimer(msg.data);
+                break;
+            case "REMATCH_STATUS":
+                this.endGameController.updateRematchStatus(msg.data);
+                break;
+            case "REMATCH_INCOMPLETE":
+                this.endGameController.handleRematchCancelled();
+                break;
+            case "REMATCH_ERROR":
+                this.endGameController.showRematchError(msg.data.message);
+                break;
+
             // Messages de jeu (TURN, COLLISION, GAME_END)
             default:
                 if (this.gameController) {
@@ -209,9 +224,12 @@ export default class AppController {
     /**
      * Affiche le countdown et démarre la partie.
      * Appelé quand le serveur envoie GAME_STARTING.
-     * @param {Object} data - Données de la partie (players, gridSize, startTime)
+     * @param {Object} data - Données de la partie (players, gridSize, startTime, gameId)
      */
     showGameCountdown(data) {
+        // Stocker le gameId pour le rematch
+        this.currentGameId = data.gameId;
+
         this.navigate("game");
         this.gameView.reset();  // Réinitialiser complètement la vue du jeu
         this.gameView.setPlayerName(this.playerName);
@@ -283,6 +301,21 @@ export default class AppController {
     }
 
     /**
+     * Retourne l'ID de la partie actuelle.
+     * @returns {string|null} ID de la partie ou null
+     */
+    getCurrentGameId() {
+        return this.currentGameId;
+    }
+
+    /**
+     * Réinitialise l'ID de la partie.
+     */
+    resetGameId() {
+        this.currentGameId = null;
+    }
+
+    /**
      * Nettoie le contrôleur de jeu et cache toutes les vues.
      */
     cleanGame() {
@@ -299,6 +332,7 @@ export default class AppController {
         this.hideAllViews();
         this.homeView.setPlayerName(this.playerName);
         this.homeView.show();
+        this.resetGameId();
     }
 
     /**

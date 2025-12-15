@@ -235,21 +235,31 @@
 
             <div id="end-ranking-wrapper">
                 <h3 class="title">Classement</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Rang</th>
-                            <th>Pseudo</th>
-                            <th>Score</th>
-                            <th>Kill(s)</th>
-                        </tr>
-                    </thead>
-                    <tbody id="end-ranking-body"></tbody>
-                </table>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rang</th>
+                                <th>Pseudo</th>
+                                <th>Score</th>
+                                <th>Kill(s)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="end-ranking-body"></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- SOLO : juste le score de la personne -->
             <h3 id="solo-score" class="subtitle hidden"></h3>
+            
+            <!-- Statut du rematch -->
+            <div id="rematch-status" class="rematch-status hidden">
+                <p id="rematch-timer" class="rematch-timer"></p>
+                <p id="rematch-info" class="rematch-info"></p>
+                <div id="rematch-players-list" class="rematch-players"></div>
+            </div>
+            
             <br />
             <div class="btn-group">
                 <button id="btn-replay" class="btn-secondary">Rejouer</button>

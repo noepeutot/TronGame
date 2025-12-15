@@ -250,6 +250,15 @@ class Game {
     console.log(`[Game ${this.gameId}] Terminée. Gagnant: ${lastSurvivor?.pseudo || 'aucun'}`);
     this.broadcastGameEnd(ranking);
 
+    // Créer une salle de rematch pour les parties multijoueurs
+    if (this.gameManager && this.gameMode !== 'SOLO') {
+      this.gameManager.createRematchRoom(
+        this.gameId,
+        this.gameMode,
+        this.players.map(p => ({ pseudo: p.pseudo, connection: p.connection }))
+      );
+    }
+
     // Nettoyer la partie immédiatement après avoir notifié les clients
     if (this.gameManager) {
       this.gameManager.cleanupGame(this.gameId);
@@ -309,6 +318,8 @@ class Game {
     this.broadcast({
       type: "GAME_END",
       data: {
+        gameId: this.gameId,
+        gameMode: this.gameMode,
         duration: Math.floor((this.endTime - this.startTime) / 1000),
         ranking: ranking.map((p, i) => p.toRankingData(i + 1))
       }

@@ -3,6 +3,7 @@
  * Gère la création, le démarrage et le suivi des parties en cours.
  */
 const Game = require("./Game.js");
+const RematchManager = require("./RematchManager.js");
 
 class GameManager {
   constructor() {
@@ -11,6 +12,16 @@ class GameManager {
     this.nextGameId = 1;
     this.GRID_SIZE = 50;              // Taille grille par défaut
     this.START_DELAY = 5000;          // Délai avant démarrage (ms)
+    this.rematchManager = new RematchManager();
+    this.queueManager = null;         // Référence au QueueManager (sera définie plus tard)
+  }
+
+  /**
+   * Définit la référence au QueueManager.
+   * @param {Object} queueManager - Instance QueueManager
+   */
+  setQueueManager(queueManager) {
+    this.queueManager = queueManager;
   }
 
   /**
@@ -53,6 +64,7 @@ class GameManager {
     const message = {
       type: "GAME_STARTING",
       data: {
+        gameId: game.gameId,
         startTime,
         gridSize: game.gridSize,
         tickRate: game.tickRate,
@@ -138,6 +150,65 @@ class GameManager {
       if (game) game.handlePlayerDisconnect(pseudo);
       this.playerToGame.delete(pseudo);
     }
+
+    // Retirer le joueur des salles de rematch
+    this.rematchManager.removePlayerFromAll(pseudo);
+  }
+
+  /**
+   * Crée une salle de rematch après la fin d'une partie.
+   * @param {string} gameId - ID de la partie terminée
+   * @param {string} gameMode - Mode de jeu
+   * @param {Array} players - Joueurs [{pseudo, connection}]
+   */
+  createRematchRoom(gameId, gameMode, players) {
+    // Callback appelé à la fin du timeout de 10 secondes
+    const onTimeout = (result) => {
+      if (result.incomplete) {
+        // Rematch incomplet, envoyer les joueurs prêts en queue
+        console.log(`[GameManager] Rematch incomplet, envoi de ${result.players.length} joueurs en queue ${result.gameMode}`);
+        
+        if (this.queueManager) {
+          result.players.forEach(player => {
+            this.queueManager.addPlayerToQueue(player.pseudo, player.connection, result.gameMode);
+          });
+          
+          // Vérifier si on peut créer une partie avec la queue
+          const gameData = this.queueManager.checkAndCreateGame(result.gameMode);
+          if (gameData) {
+            this.createGame(gameData.players, gameData.gameMode);
+          }
+        } else {
+          console.error('[GameManager] QueueManager non défini pour le rematch incomplet');
+        }
+      } else {
+        // Rematch complet, créer la partie
+        console.log(`[GameManager] Rematch complet, création de la partie ${result.gameMode}`);
+        this.createGame(result.players, result.gameMode);
+      }
+    };
+
+    this.rematchManager.createRematchRoom(gameId, gameMode, players, onTimeout);
+  }
+
+  /**
+   * Traite une demande de rematch.
+   * @param {string} pseudo - Pseudo du joueur
+   * @param {string} gameId - ID de la partie
+   * @param {Object} connection - Connexion WebSocket
+   * @returns {Object|null} Données de partie si tous prêts, null sinon
+   */
+  handleRematchRequest(pseudo, gameId, connection) {
+    const result = this.rematchManager.handleRematchRequest(pseudo, gameId, connection);
+    
+    // Si c'est une erreur, l'envoyer au joueur
+    if (result && result.type === "REMATCH_ERROR") {
+      connection.sendUTF(JSON.stringify(result));
+      return null;
+    }
+    
+    // Si result contient players, tous les joueurs sont prêts
+    return result;
   }
 
   /**
