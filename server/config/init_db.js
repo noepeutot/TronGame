@@ -8,8 +8,8 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
 
 // Import des modèles
-const Player = require("../models/player.js");
-const Game = require("../models/game.js");
+const Player = require("../models/PlayerModel.js");
+const Game = require("../models/GameModel.js");
 
 // Données de test pour les joueurs
 const examplePlayers = [
