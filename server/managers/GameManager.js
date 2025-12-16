@@ -38,7 +38,7 @@ class GameManager {
     const gameId = `game_${this.nextGameId++}`;
 
     // Créer la partie
-    const game = new Game(gameId, players, gameMode, this.GRID_SIZE, this);
+    const game = new Game(gameId, players, gameMode, this.GRID_SIZE);
     this.games.set(gameId, game);
 
     // Associer les joueurs à la partie

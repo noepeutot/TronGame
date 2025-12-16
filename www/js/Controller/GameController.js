@@ -102,7 +102,7 @@ export default class GameController {
     handleServerMessage(msg) {
         switch (msg.type) {
             case "TICK":
-                this.applyServerState(msg.data.players);
+                this.applyServerState(msg.data.players, msg.data.events || []);
                 break;
 
             case "GAME_END":
@@ -117,10 +117,10 @@ export default class GameController {
 
     /**
      * Applique l'état reçu du serveur à tous les joueurs.
-     * Met à jour positions, directions, scores et statut alive.
      * @param {Array} serverPlayers - État des joueurs depuis le serveur
+     * @param {Array} events - Événements du tick (kills, etc.)
      */
-    applyServerState(serverPlayers) {
+    applyServerState(serverPlayers, events = []) {
         for (const sp of serverPlayers) {
             const player = this.game.players.find(p => p.pseudo === sp.pseudo);
             if (!player) continue;
@@ -136,6 +136,13 @@ export default class GameController {
             player.direction = sp.direction;
             player.alive = sp.alive;
             player.score = sp.score;
+        }
+
+        // Ajouter les messages du kill feed
+        for (const event of events) {
+            if (event.type === "kill" && event.parts) {
+                this.game.addKillFeed(event.parts);
+            }
         }
     }
 }

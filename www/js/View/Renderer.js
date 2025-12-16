@@ -29,7 +29,7 @@ export default class Renderer {
         const { ctx, cellSize } = this;
 
         const trailColor = player.alive ? player.color : "#777777"; // gris si mort
-        const headColor  = player.alive ? player.color : "#777777";
+        const headColor = player.alive ? player.color : "#777777";
 
         // 1) Trace
         ctx.fillStyle = trailColor;
@@ -53,91 +53,55 @@ export default class Renderer {
     }
 
     /**
-     * Dessine le kill feed à l'écran.
+     * Dessine le kill feed à l'écran (coin supérieur droit).
+     * @param {Object} game - Instance du jeu
      */
     drawKillFeed(game) {
-        const { ctx } = this;
+        // Nettoyer les messages expirés
+        game.cleanupKillFeed();
+
         if (!game.killFeed || game.killFeed.length === 0) return;
 
-        ctx.save();
+        const ctx = this.ctx;
+        const lineHeight = 20;
+        const margin = 20;
+        const boxWidth = 400;
 
+        ctx.save();
         ctx.font = "16px Arial";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
 
-        const x = this.canvas.width - 20;
-        let y = 20;
-
-        // fond léger derrière le feed
-        const lineH = 20;
-        const boxH = game.killFeed.length * lineH + 14;
+        // Fond semi-transparent
+        const boxHeight = game.killFeed.length * lineHeight + 14;
         ctx.globalAlpha = 0.35;
         ctx.fillStyle = "black";
-        ctx.fillRect(this.canvas.width - 420, 10, 400, boxH);
+        ctx.fillRect(this.canvas.width - boxWidth - margin, 10, boxWidth, boxHeight);
         ctx.globalAlpha = 1;
 
-        ctx.fillStyle = "#FFFFFF";
-        const getColor = (pseudo) => {
-            const p = game.players?.find(pl => pl.pseudo === pseudo);
-            return p?.color || "#FFFFFF";
-            };
+        // Position de départ (aligné à droite)
+        const rightEdge = this.canvas.width - margin;
+        let y = margin;
 
-            for (const entry of game.killFeed) {
-            // Compat ancien format string
-            if (entry.text) {
-                ctx.fillStyle = "#FFFFFF";
-                ctx.fillText(entry.text, x, y);
-                y += lineH;
-                continue;
+        for (const entry of game.killFeed) {
+            if (!entry.parts || entry.parts.length === 0) continue;
+
+            // Calculer la largeur totale du message
+            let totalWidth = 0;
+            for (const part of entry.parts) {
+                totalWidth += ctx.measureText(part.text).width;
             }
 
-            const victim = entry.victim;
-            const killer = entry.killer;
-            const reason = entry.reason;
-
-            // On dessine de droite à gauche (align right)
-            // Astuce: calculer la largeur des segments pour placer correctement
-            const parts = [];
-
-            if (reason === "kill") {
-                parts.push({ text: killer, color: getColor(killer) });
-                parts.push({ text: " a tué ", color: "#FFFFFF" });
-                parts.push({ text: victim, color: getColor(victim) });
-
-            } else if (reason === "wall") {
-                parts.push({ text: victim, color: getColor(victim) });
-                parts.push({ text: " s’est crashé contre un mur", color: "#FFFFFF" });
-
-            } else if (reason === "self") {
-                parts.push({ text: victim, color: getColor(victim) });
-                parts.push({ text: " s’est suicidé", color: "#FFFFFF" });
-
-            } else if (reason === "disconnect") {
-                parts.push({ text: victim, color: getColor(victim) });
-                parts.push({ text: " s’est déconnecté", color: "#FFFFFF" });
+            // Dessiner chaque segment avec sa couleur
+            let cursorX = rightEdge - totalWidth;
+            for (const part of entry.parts) {
+                ctx.fillStyle = part.color;
+                ctx.fillText(part.text, cursorX, y);
+                cursorX += ctx.measureText(part.text).width;
             }
 
-            // mesurer largeur totale
-            const totalW = parts.reduce((sum, p) => sum + ctx.measureText(p.text).width, 0);
-            let cursorX = x - totalW;
-            for (const p of parts) {
-                ctx.fillStyle = p.color;
-                ctx.fillText(p.text, cursorX, y);
-                cursorX += ctx.measureText(p.text).width;
-            }
-
-
-            for (const p of parts) {
-                ctx.fillStyle = p.color;
-                ctx.fillText(p.text, cursorX + ctx.measureText(p.text).width / 2, y); 
-                // ⚠️ on va plutôt utiliser fillText normal sans centre:
-                // (je te mets la version correcte juste dessous)
-                cursorX += ctx.measureText(p.text).width;
-            }
-
-            y += lineH;
+            y += lineHeight;
         }
-
 
         ctx.restore();
     }

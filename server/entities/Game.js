@@ -1,5 +1,6 @@
 const Player = require("./Player.js");
 const { addGame } = require("../services/gameService.js");
+const GameManager = require("../managers/GameManager.js");
 
 /**
  * Représente une partie de Tron côté serveur.
@@ -13,18 +14,16 @@ class Game {
    * @param {Array<{pseudo: string, connection: WebSocket}>} playersData - Liste des joueurs
    * @param {string} gameMode - Mode de jeu (SOLO, TWO_PLAYERS, FOUR_PLAYERS)
    * @param {number} [gridSize=50] - Taille de la grille de jeu
-   * @param {Object} gameManager - Référence au GameManager pour nettoyage
    */
-  constructor(gameId, playersData, gameMode, gridSize = 50, gameManager = null) {
+  constructor(gameId, playersData, gameMode, gridSize = 50) {
     this.gameId = gameId;
     this.gameMode = gameMode;
     this.gridSize = gridSize;
-    this.gameManager = gameManager; // Référence pour nettoyage
     this.state = "WAITING";     // État: WAITING, PLAYING, FINISHED
     this.startTime = null;      // Timestamp de début
     this.endTime = null;        // Timestamp de fin
     this.tickInterval = null;   // Intervalle de la boucle de jeu
-    this.tickRate = 60;        // Intervalle entre ticks (ms)
+    this.tickRate = 300;        // Intervalle entre ticks (ms)
 
     // Créer les joueurs avec positions et directions de départ
     this.players = playersData.map((data, index) => new Player(
@@ -38,6 +37,9 @@ class Game {
 
     // Grille de collision 2D : 0 = vide, 1-4 = trace du joueur (index + 1)
     this.grid = Array(gridSize).fill(null).map(() => Array(gridSize).fill(0));
+
+    // Événements du tick courant pour le kill feed
+    this.pendingEvents = [];
 
     // Marquer les positions initiales dans la grille
     this.players.forEach(p => {
@@ -158,10 +160,44 @@ class Game {
     player.eliminate();
     console.log(`[Game ${this.gameId}] ${player.pseudo} éliminé (${reason})`);
 
-    // Ajouter un kill au joueur responsable si trace
-    if (killerIndex !== null && killerIndex !== player.index) {
-      this.players[killerIndex].addKill();
+    const white = "#FFFFFF";
+    let parts;
+
+    // Construire les segments colorés pour le kill feed
+    if (reason === "wall") {
+      parts = [
+        { text: player.pseudo, color: player.color },
+        { text: " s'est pris un mur", color: white }
+      ];
+    } else if (reason === "disconnect") {
+      parts = [
+        { text: player.pseudo, color: player.color },
+        { text: " s'est déconnecté", color: white }
+      ];
+    } else if (reason === "trace" && killerIndex !== null) {
+      if (killerIndex === player.index) {
+        parts = [
+          { text: player.pseudo, color: player.color },
+          { text: " s'est suicidé", color: white }
+        ];
+      } else {
+        const killer = this.players[killerIndex];
+        killer.addKill();
+        parts = [
+          { text: killer.pseudo, color: killer.color },
+          { text: " a tué ", color: white },
+          { text: player.pseudo, color: player.color }
+        ];
+      }
+    } else {
+      parts = [
+        { text: player.pseudo, color: player.color },
+        { text: " est mort", color: white }
+      ];
     }
+
+    // Enregistrer l'événement pour le prochain broadcast
+    this.pendingEvents.push({ type: "kill", parts });
   }
 
   /**
@@ -233,10 +269,8 @@ class Game {
     console.log(`[Game ${this.gameId}] Terminée. Gagnant: ${lastSurvivor?.pseudo || 'aucun'}`);
     this.broadcastGameEnd(ranking);
 
-    // Nettoyer la partie immédiatement après avoir notifié les clients
-    if (this.gameManager) {
-      this.gameManager.cleanupGame(this.gameId);
-    }
+    // Nettoyer la partie via le singleton GameManager
+    GameManager.getInstance().cleanupGame(this.gameId);
 
     // Sauvegarder la partie en base de données
     try {
@@ -272,7 +306,15 @@ class Game {
       alive: p.alive,
       score: p.score
     }));
-    this.broadcast({ type: "TICK", data: { players: playersState } });
+
+    // Inclure les événements du tick courant
+    const tickData = { players: playersState };
+    if (this.pendingEvents.length > 0) {
+      tickData.events = this.pendingEvents;
+      this.pendingEvents = [];
+    }
+
+    this.broadcast({ type: "TICK", data: tickData });
   }
 
   /**

@@ -14,6 +14,7 @@ export default class Game {
         this.players = [];
         this.running = false;
         this.localPlayerPseudo = null;
+        this.killFeed = [];  // Historique des éliminations récentes
     }
 
     /**
@@ -71,5 +72,22 @@ export default class Game {
         player.index = this.players.length;
         this.players.push(player);
         return player;
+    }
+
+    /**
+     * Ajoute un message au kill feed.
+     * @param {Array} parts - Segments colorés [{text, color}, ...]
+     */
+    addKillFeed(parts) {
+        this.killFeed.unshift({ ts: Date.now(), parts });
+        if (this.killFeed.length > 6) this.killFeed.pop();
+    }
+
+    /**
+     * Nettoie les entrées expirées du kill feed (plus de 3 secondes).
+     */
+    cleanupKillFeed() {
+        const now = Date.now();
+        this.killFeed = this.killFeed.filter(e => now - e.ts <= 3000);
     }
 }
