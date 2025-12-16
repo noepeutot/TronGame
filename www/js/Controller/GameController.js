@@ -1,64 +1,141 @@
-// js/Controller/GameController.js
-import Game from "../Model/Game.js";
-import Renderer from "../View/Renderer.js";
-import GameView from "../View/GameView.js";
-import PlayerController from "./PlayerController.js";
+import Game from '../Model/Game.js';
+import Renderer from '../View/Renderer.js';
+import PlayerController from './PlayerController.js';
 
+/**
+ * Contrôleur principal du jeu Tron côté client.
+ * Reçoit l'état du serveur via WebSocket et met à jour l'affichage.
+ */
 export default class GameController {
-  constructor() {
-    this.view = new GameView();
-    this.canvas = null;
-    this.game = null;
-    this.renderer = null;
-    this.ws = null;
-    this.playerController = null;
-  }
+    /**
+     * Crée le contrôleur de jeu.
+     * @param {Object} gameView - Vue du jeu (contient le canvas et l'UI)
+     * @param {WebSocket} websocket - Connexion WebSocket au serveur
+     * @param {Object} endGameController - Contrôleur de l'écran de fin de jeu
+    */
+    constructor(gameView, websocket, endGameController) {
+        this.gameView = gameView;
+        this.ws = websocket;
+        this.game = null;
+        this.renderer = null;
+        this.playerController = null;
+        this.playerName = sessionStorage.getItem('playerName') || 'Joueur';
+        this.isRunning = false;
+        this.endGameController = endGameController; // Contrôleur de l'écran de fin de jeu
+    }
 
-  start() {
-    this.view.show();
+    /**
+     * Initialise la partie avec les données reçues du serveur.
+     * @param {Object} gameData - Données de la partie
+     * @param {number} gameData.gridSize - Taille de la grille
+     * @param {Array} gameData.players - Liste des joueurs avec positions
+     */
+    startFromServer(gameData) {
+        this.game = new Game(gameData.gridSize || 50);
 
-    this.canvas = this.view.canvas;
-    console.log("Canvas HTML récupéré");
+        // Configurer le canvas (10 pixels par cellule)
+        const cellSize = 10;
+        this.gameView.canvas.width = gameData.gridSize * cellSize;
+        this.gameView.canvas.height = gameData.gridSize * cellSize;
+        this.renderer = new Renderer(this.gameView.canvas, cellSize);
 
-    this.game = new Game(60, 60);
-    console.log("Jeu créé");
+        // Trouver et ajouter le joueur local
+        const localData = gameData.players.find(p => p.pseudo === this.playerName);
+        if (localData) {
+            this.game.addLocalPlayer(
+                localData.pseudo, localData.color,
+                localData.position.x, localData.position.y, localData.direction
+            );
 
-    this.renderer = new Renderer(this.canvas, 10);
-    console.log("Vue créée");
+            // Créer le contrôleur d'inputs clavier
+            this.playerController = new PlayerController(this.game.getLocalPlayer(), this.ws);
 
-    this.ws = new WebSocket("ws://localhost:9898");
+            // Ajouter les adversaires
+            gameData.players.forEach(p => {
+                if (p.pseudo !== this.playerName) {
+                    const remotePlayer = this.game.addRemotePlayer(p.pseudo, p.color, p.position.x, p.position.y, p.direction);
+                    // Réinitialiser aussi les scores des joueurs distants
+                    if (remotePlayer) {
+                        remotePlayer.score = 0;
+                        remotePlayer.kills = 0;
+                    }
+                }
+            });
+        }
+    }
 
-    this.ws.onopen = () => {
-      console.log("Connecté au serveur WebSocket !");
+    /**
+     * Démarre la boucle de rendu.
+     */
+    start() {
+        this.game.start();
+        this.isRunning = true;
+        this.gameView.setPlayerName(this.playerName);
+        this.renderLoop();
+    }
 
-      this.game.addLocalPlayer("1", "Joueur1", "cyan", 30, 30);
-      console.log("Joueur1 ajouté - couleur cyan");
+    /**
+     * Arrête le jeu et libère les ressources.
+     */
+    stop() {
+        this.isRunning = false;
+        this.game.stop();
+        if (this.playerController) this.playerController.destroy();
+    }
 
-      this.playerController = new PlayerController(
-        this.game.getLocalPlayer(),
-        this.game,
-        this.ws
-      );
-
-      this.game.start();
-
-      const loop = () => {
-        this.game.update();
+    /**
+     * Boucle de rendu (appelée via requestAnimationFrame).
+     * Dessine l'état actuel du jeu à chaque frame.
+     */
+    renderLoop() {
+        if (!this.isRunning) return;
         this.renderer.draw(this.game);
-        this.renderer.updateScoreDisplay(this.game.getLocalPlayer());
-        requestAnimationFrame(loop);
-      };
-      loop();
-    };
+        const localPlayer = this.game.getLocalPlayer();
+        if (localPlayer) this.gameView.updateScore(localPlayer.score);
+        requestAnimationFrame(() => this.renderLoop());
+    }
 
-    this.ws.onmessage = (e) => {
-      console.log("Received: '" + e.data + "'");
-      try {
-        const msg = JSON.parse(e.data);
-        this.playerController.handleServerMessage(msg);
-      } catch (err) {
-        console.warn("Message WS non JSON:", e.data);
-      }
-    };
-  }
+    /**
+     * Traite un message reçu du serveur.
+     * @param {Object} msg - Message du serveur {type, data}
+     */
+    handleServerMessage(msg) {
+        switch (msg.type) {
+            case "TICK":
+                this.applyServerState(msg.data.players);
+                break;
+
+            case "GAME_END":
+                this.stop();
+                // Cacher la vue de jeu avant d'afficher l'écran de fin
+                this.gameView.hide();
+                // Afficher le gagnant et le classement
+                this.endGameController.show(msg.data);
+                break;
+        }
+    }
+
+    /**
+     * Applique l'état reçu du serveur à tous les joueurs.
+     * Met à jour positions, directions, scores et statut alive.
+     * @param {Array} serverPlayers - État des joueurs depuis le serveur
+     */
+    applyServerState(serverPlayers) {
+        for (const sp of serverPlayers) {
+            const player = this.game.players.find(p => p.pseudo === sp.pseudo);
+            if (!player) continue;
+
+            // Ajouter la position actuelle à la trace avant de bouger
+            if (player.alive && (player.x !== sp.x || player.y !== sp.y)) {
+                player.trail.push({ x: player.x, y: player.y });
+            }
+
+            // Mettre à jour l'état du joueur
+            player.x = sp.x;
+            player.y = sp.y;
+            player.direction = sp.direction;
+            player.alive = sp.alive;
+            player.score = sp.score;
+        }
+    }
 }

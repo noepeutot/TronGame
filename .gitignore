@@ -137,6 +137,8 @@ dist
 # Stores VSCode versions used for testing VSCode extensions
 .vscode-test
 
+.vscode/
+
 # yarn v2
 .yarn/cache
 .yarn/unplugged
@@ -248,6 +250,7 @@ obj/
 /out/
 
 # User-specific configurations
+.idea/
 .idea/caches/
 .idea/libraries/
 .idea/shelf/
@@ -309,3 +312,4 @@ fabric.properties
 !/gradle/wrapper/gradle-wrapper.jar
 
 # End of https://www.toptal.com/developers/gitignore/api/cordova,gradle,androidstudio,node
+.DS_Store

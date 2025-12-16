@@ -1,16 +1,17 @@
-// init_db.js: Language: nodejs
-// Location: config/init_db.js
-// Database initialization script for the Tron Game database
+/**
+ * Fichier d'initialisation de la base de données pour avoir des données de test.
+ * Crée des joueurs et des parties de test avec différents modes de jeu.
+ */
 
 const connectDB = require("./db.js");
 const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
 
-// Import models
-const Player = require("../models/player.js");
-const Game = require("../models/game.js");
+// Import des modèles
+const Player = require("../models/PlayerModel.js");
+const Game = require("../models/GameModel.js");
 
-// Example data for database seeding
+// Données de test pour les joueurs
 const examplePlayers = [
   { pseudo: "player1", password: "1234" },
   { pseudo: "player2", password: "1234" },
@@ -22,71 +23,115 @@ const examplePlayers = [
   { pseudo: "player8", password: "1234" },
 ];
 
-// Sample game data (pseudos + stats)
+/**
+ * Données de test pour les parties.
+ * Chaque objet contient le gameMode et la liste des joueurs avec leurs scores.
+ */
 const exampleGames = [
-  [
-    { pseudo: "player1", score: 320, winner: true },
-    { pseudo: "player2", score: 210, winner: false },
-  ],
-  [
-    { pseudo: "player3", score: 400, winner: true },
-    { pseudo: "player4", score: 180, winner: false },
-  ],
-  [
-    { pseudo: "player5", score: 500, winner: true },
-    { pseudo: "player6", score: 150, winner: false },
-  ],
+  // Parties SOLO (pas de winner en solo)
+  {
+    gameMode: "SOLO",
+    players: [{ pseudo: "player1", score: 320 }]
+  },
+  {
+    gameMode: "SOLO",
+    players: [{ pseudo: "player2", score: 150 }]
+  },
+  // Parties 2 PLAYERS
+  {
+    gameMode: "TWO_PLAYERS",
+    players: [
+      { pseudo: "player1", score: 280, winner: true },
+      { pseudo: "player3", score: 210, winner: false }
+    ]
+  },
+  {
+    gameMode: "TWO_PLAYERS",
+    players: [
+      { pseudo: "player4", score: 400, winner: true },
+      { pseudo: "player2", score: 180, winner: false }
+    ]
+  },
+  // Parties 4 PLAYERS
+  {
+    gameMode: "FOUR_PLAYERS",
+    players: [
+      { pseudo: "player5", score: 500, winner: true },
+      { pseudo: "player6", score: 350, winner: false },
+      { pseudo: "player7", score: 200, winner: false },
+      { pseudo: "player8", score: 100, winner: false }
+    ]
+  },
+  {
+    gameMode: "FOUR_PLAYERS",
+    players: [
+      { pseudo: "player3", score: 450, winner: true },
+      { pseudo: "player1", score: 300, winner: false },
+      { pseudo: "player4", score: 250, winner: false },
+      { pseudo: "player2", score: 150, winner: false }
+    ]
+  }
 ];
 
-// Function that creates games using ObjectId instead of pseudonyms
+/**
+ * Crée les parties en utilisant les ObjectId des joueurs.
+ * Met à jour les stats par mode de jeu pour chaque joueur.
+ * @param {Array} gamesData - Données des parties à créer
+ */
 async function createGamesFromPseudos(gamesData) {
   for (const gameData of gamesData) {
     const playersDocs = [];
 
-    for (const p of gameData) {
+    for (const p of gameData.players) {
       const player = await Player.findOne({ pseudo_lower: p.pseudo.toLowerCase() });
 
       if (!player) {
-        // console.log("Joueur introuvable pendant l'initialisation :", p.pseudo);
         continue;
       }
 
-      // For the game record
-      playersDocs.push({
-        player: player._id, 
-        score: p.score,
-        winner: p.winner,
-      });
+      // Ajout des joueurs pour la partie
+      const playerDoc = {
+        player: player._id,
+        score: p.score
+      };
+      // En mode SOLO, on n'ajoute pas le champ winner (pas de concept de victoire)
+      if (gameData.gameMode !== 'SOLO' && p.winner !== undefined) {
+        playerDoc.winner = p.winner;
+      }
+      playersDocs.push(playerDoc);
 
-      // Update stats
-      player.stats.games_played += 1;
-      player.stats.score_total += p.score;
-      if (p.winner) player.stats.games_won += 1;
+      // Mise à jour des stats du joueur pour ce mode
+      const mode = gameData.gameMode;
+      if (player.stats && player.stats[mode]) {
+        player.stats[mode].games_played += 1;
+        player.stats[mode].score_total += p.score;
+        // En mode SOLO, il n'y a pas de concept de victoire
+        if (p.winner && mode !== 'SOLO') player.stats[mode].games_won += 1;
+      }
 
       await player.save();
     }
 
-    // Create the game record
+    // Création de la partie avec le gameMode
     await Game.create({
+      gameMode: gameData.gameMode,
       nb_players: playersDocs.length,
       players: playersDocs,
     });
   }
 }
 
-// Database initialization
+// Initialisation de la base de données
 (async function initDatabase() {
   try {
     await connectDB();
     console.log("Connected to MongoDB");
 
-    // Clear existing data
+    // Suppression des données existantes
     await Player.deleteMany({});
     await Game.deleteMany({});
-    // console.log("Existing data cleared");
 
-    // Create players
-    // console.log("Creating players...");
+    // Création des joueurs
     const hashedPassword = await bcrypt.hash("1234", 10);
     for (const player of examplePlayers) {
       await Player.create({
@@ -95,12 +140,11 @@ async function createGamesFromPseudos(gamesData) {
         password: hashedPassword,
       });
     }
-    // console.log("Players created");
+    console.log(`${examplePlayers.length} joueurs créés`);
 
-    // Create games using ObjectId references
-    // console.log("Creating games...");
+    // Création des parties
     await createGamesFromPseudos(exampleGames);
-    // console.log("Games created");
+    console.log(`${exampleGames.length} parties créées`);
 
     console.log("Database initialized successfully.");
   } catch (err) {

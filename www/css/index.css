@@ -1,41 +1,1023 @@
-body { 
-    background: #000; 
+/* ============================================================
+   DESIGN SYSTEM - CSS VARIABLES
+   ============================================================ */
+
+:root {
+    --color-primary: cyan;
+    --color-bg: #000;
+    --color-text: cyan;
+    --color-border: cyan;
+    --border-radius-sm: 8px;
+    --border-radius-md: 12px;
+    --border-radius-lg: 20px;
+    --spacing-sm: 8px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 40px;
+}
+
+
+/* ============================================================
+   GLOBAL
+   ============================================================ */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: var(--color-bg);
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--color-text);
+}
+
+.hidden {
+    display: none !important;
+}
+
+
+/* ============================================================
+   UTILITY CLASSES
+   ============================================================ */
+
+/* Text alignment */
+.text-center {
+    text-align: center;
+}
+
+.text-left {
+    text-align: left;
+}
+
+/* Margins */
+.m-0 {
+    margin: 0;
+}
+
+.mt-0 {
+    margin-top: 0;
+}
+
+.mb-0 {
+    margin-bottom: 0;
+}
+
+.mb-sm {
+    margin-bottom: var(--spacing-sm);
+}
+
+.mb-md {
+    margin-bottom: var(--spacing-md);
+}
+
+.mb-lg {
+    margin-bottom: var(--spacing-lg);
+}
+
+.mt-lg {
+    margin-top: var(--spacing-lg);
+}
+
+/* Flexbox utilities */
+.flex {
+    display: flex;
+}
+
+.flex-column {
+    flex-direction: column;
+}
+
+.flex-between {
+    justify-content: space-between;
+}
+
+.flex-center {
+    align-items: center;
+}
+
+.gap-sm {
+    gap: var(--spacing-sm);
+}
+
+.gap-md {
+    gap: var(--spacing-md);
+}
+
+/* Width */
+.w-auto {
+    width: auto;
+}
+
+
+/* ============================================================
+   VIEW SYSTEM
+   ============================================================ */
+
+.view {
     display: flex;
     flex-direction: column;
-    justify-content: center; 
-    align-items: center; 
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    gap: 30px;
+    padding: 20px;
 }
-.title {
-    color: cyan;
+
+
+/* ============================================================
+   TYPOGRAPHY
+   ============================================================ */
+
+/* Titre principal de page (en dehors des containers) */
+.page-title {
+    font-family: fantasy;
     font-size: 4em;
+    margin: 0;
+    text-align: center;
+    color: var(--color-primary);
+    text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+}
+
+h1.title {
+    font-family: fantasy;
+    font-size: 3em;
+    margin: 0 0 20px 0;
+    color: var(--color-primary);
+}
+
+h2.title {
+    font-size: 2em;
+    font-family: fantasy;
+    margin: 0 0 15px 0;
+    color: var(--color-primary);
+}
+
+h3.title {
+    font-size: 1.5em;
+    font-family: fantasy;
+    margin: 0 0 10px 0;
+    color: var(--color-primary);
+}
+
+.subtitle {
+    color: var(--color-text);
+    font-size: 1.2em;
+    margin: 10px 0;
+    text-align: center;
+}
+
+
+/* ============================================================
+   CONTAINERS - SYSTÈME RÉUTILISABLE
+   ============================================================ */
+
+/* Container principal moderne */
+.app-container {
+    background: rgba(0, 255, 255, 0.05);
+    border: 3px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-xl);
+    width: 500px;
+    max-width: 90vw;
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+}
+
+/* Container pour forms (login, register) */
+.form-container {
+    width: 400px;
+}
+
+/* Container pour contenu plus large */
+.content-container {
+    width: 600px;
+}
+
+/* Container pour tableaux et listes */
+.list-container {
+    width: 800px;
+}
+
+/* Card pour groupes d'éléments */
+.card {
+    background: rgba(0, 255, 255, 0.03);
+    border: 2px solid rgba(0, 255, 255, 0.2);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-lg);
+    margin: var(--spacing-md) 0;
+}
+
+
+/* ============================================================
+   FORMS - SYSTÈME RÉUTILISABLE
+   ============================================================ */
+
+.form-group {
     margin-bottom: 20px;
 }
+
+.form-label {
+    display: block;
+    color: var(--color-text);
+    font-size: 0.95em;
+    margin-bottom: var(--spacing-sm);
+    font-weight: 500;
+}
+
+.form-input {
+    width: 100%;
+    padding: 12px 15px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid rgba(0, 255, 255, 0.3);
+    border-radius: var(--border-radius-sm);
+    color: var(--color-text);
+    font-size: 1em;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.form-input::placeholder {
+    color: rgba(0, 255, 255, 0.4);
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 8px rgba(0, 255, 255, 0.5);
+}
+
+
+/* ============================================================
+   BUTTONS - SYSTÈME RÉUTILISABLE
+   ============================================================ */
+
+/* Bouton primaire principal */
+.btn-primary {
+    width: 100%;
+    padding: 14px 24px;
+    background: var(--color-primary);
+    color: var(--color-bg);
+    border: none;
+    border-radius: var(--border-radius-sm);
+    font-size: 1.1em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 255, 255, 0.5);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.btn-primary:disabled {
+    background: #444;
+    color: #888;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Bouton secondaire (outline) */
+.btn-secondary {
+    padding: 12px 24px;
+    background: transparent;
+    color: var(--color-primary);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--border-radius-sm);
+    font-size: 1.1em;
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s, transform 0.2s;
+}
+
+.btn-secondary:hover {
+    background: var(--color-primary);
+    color: var(--color-bg);
+    transform: translateY(-2px);
+}
+
+/* Groupe de boutons */
+.btn-group {
+    display: flex;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.btn-group .btn-secondary {
+    flex: 1;
+    min-width: 150px;
+}
+
+.flex-column {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Boutons de mode (toggle) */
+.btn-mode {
+    padding: 10px 20px;
+    background: transparent;
+    color: var(--color-primary);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--border-radius-sm);
+    font-size: 1em;
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s, transform 0.2s;
+}
+
+.btn-mode:hover {
+    background: rgba(0, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+.btn-mode.active {
+    background: var(--color-primary);
+    color: var(--color-bg);
+    font-weight: bold;
+}
+
+/* Onglets de navigation (style tabs) */
+.tabs-header {
+    display: flex;
+    border-bottom: 2px solid var(--color-primary);
+    margin-bottom: 20px;
+    gap: 0;
+}
+
+.tab-btn {
+    flex: 1;
+    padding: 15px 30px;
+    background: transparent;
+    color: var(--color-primary);
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 1.3em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-family: fantasy;
+    letter-spacing: 1px;
+}
+
+.tab-btn:hover {
+    background: rgba(0, 255, 255, 0.1);
+}
+
+.tab-btn.active {
+    color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+    background: rgba(0, 255, 255, 0.15);
+    box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+}
+
+
+/* ============================================================
+   MESSAGES & LIENS
+   ============================================================ */
+
+.message {
+    text-align: center;
+    margin: 15px 0;
+    font-size: 0.95em;
+    min-height: 20px;
+    color: #ff6b6b;
+}
+
+.message.success {
+    color: #51cf66;
+}
+
+.text-link {
+    text-align: center;
+    margin-top: 25px;
+    color: rgba(0, 255, 255, 0.7);
+    font-size: 0.95em;
+}
+
+.text-link a {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.3s;
+}
+
+.text-link a:hover {
+    color: #fff;
+    text-decoration: underline;
+}
+
+
+/* ============================================================
+   QUEUE / WAITING
+   ============================================================ */
+
+.queue-waiting {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xl);
+    flex: 1;
+}
+
+.queue-text {
+    font-size: 1.2em;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.queue-dots {
+    display: flex;
+    gap: 8px;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    background: var(--color-primary);
+    border-radius: 50%;
+    animation: bounce 1.4s ease-in-out infinite;
+}
+
+.dot:nth-child(1) {
+    animation-delay: 0s;
+}
+
+.dot:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.dot:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes bounce {
+
+    0%,
+    80%,
+    100% {
+        transform: translateY(0);
+    }
+
+    40% {
+        transform: translateY(-10px);
+    }
+}
+
+
+/* ============================================================
+   LOBBY - LISTE DES LOBBIES
+   ============================================================ */
+
+.lobby-create-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacing-md);
+}
+
+.lobby-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.lobby-empty-message {
+    text-align: center;
+    color: rgba(0, 255, 255, 0.6);
+    font-style: italic;
+    padding: var(--spacing-lg);
+}
+
+.lobby-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-md);
+    background: rgba(0, 255, 255, 0.05);
+    border: 2px solid rgba(0, 255, 255, 0.3);
+    border-radius: var(--border-radius-sm);
+    transition: border-color 0.3s, background 0.3s;
+}
+
+.lobby-item:hover {
+    border-color: var(--color-primary);
+    background: rgba(0, 255, 255, 0.1);
+}
+
+.lobby-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lobby-code {
+    font-weight: bold;
+    color: var(--color-primary);
+    font-size: 1.1em;
+}
+
+.lobby-host {
+    color: rgba(0, 255, 255, 0.7);
+    font-size: 0.9em;
+}
+
+.lobby-players {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-text);
+    font-size: 1.1em;
+}
+
+.lobby-player-count {
+    font-weight: bold;
+}
+
+.lobby-player-icon {
+    font-size: 1.2em;
+}
+
+.btn-join-lobby {
+    padding: 8px 16px;
+    font-size: 0.9em;
+}
+
+
+/* ============================================================
+   LOBBY WAITING - SALLE D'ATTENTE
+   ============================================================ */
+
+.lobby-code-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: var(--spacing-lg);
+    background: rgba(0, 255, 255, 0.1);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--border-radius-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.lobby-code-label {
+    font-size: 0.9em;
+    color: rgba(0, 255, 255, 0.7);
+}
+
+.lobby-code-value {
+    font-size: 2em;
+    font-weight: bold;
+    font-family: monospace;
+    color: var(--color-primary);
+    letter-spacing: 4px;
+    text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+}
+
+.lobby-player-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.lobby-player-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-md);
+    background: rgba(0, 255, 255, 0.05);
+    border: 1px solid rgba(0, 255, 255, 0.2);
+    border-radius: var(--border-radius-sm);
+}
+
+.lobby-player-name {
+    font-size: 1.1em;
+    color: var(--color-text);
+}
+
+.lobby-host-badge {
+    font-size: 0.9em;
+    color: gold;
+    background: rgba(255, 215, 0, 0.1);
+    padding: 4px 10px;
+    border-radius: var(--border-radius-sm);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+}
+
+.btn-kick {
+    padding: 4px 12px;
+    background: transparent;
+    color: #ff6b6b;
+    border: 1px solid #ff6b6b;
+    border-radius: var(--border-radius-sm);
+    font-size: 0.85em;
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s;
+}
+
+.btn-kick:hover {
+    background: #ff6b6b;
+    color: #000;
+}
+
+.lobby-private-badge {
+    padding: 8px 16px;
+    background: rgba(255, 165, 0, 0.1);
+    color: #ffa500;
+    border: 1px solid rgba(255, 165, 0, 0.3);
+    border-radius: var(--border-radius-sm);
+    font-size: 0.9em;
+}
+
+/* Switch Toggle */
+.switch-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.switch-label {
+    font-size: 0.9em;
+    color: rgba(0, 255, 255, 0.7);
+    transition: color 0.3s;
+}
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 26px;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.switch-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 255, 255, 0.3);
+    border: 2px solid var(--color-primary);
+    border-radius: 26px;
+    transition: background 0.3s, box-shadow 0.3s;
+}
+
+.switch-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 2px;
+    bottom: 2px;
+    background: var(--color-primary);
+    border-radius: 50%;
+    transition: transform 0.3s;
+    box-shadow: 0 0 8px rgba(0, 255, 255, 0.5);
+}
+
+.switch input:checked+.switch-slider {
+    background: rgba(255, 165, 0, 0.3);
+    border-color: #ffa500;
+}
+
+.switch input:checked+.switch-slider:before {
+    transform: translateX(24px);
+    background: #ffa500;
+    box-shadow: 0 0 8px rgba(255, 165, 0, 0.5);
+}
+
+.switch:hover .switch-slider {
+    box-shadow: 0 0 10px rgba(0, 255, 255, 0.4);
+}
+
+.switch input:checked+.switch-slider:hover {
+    box-shadow: 0 0 10px rgba(255, 165, 0, 0.4);
+}
+
+
+/* ============================================================
+   TABLES - SYSTÈME RÉUTILISABLE
+   ============================================================ */
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* Scrollbar personnalisée pour le tableau */
+.table-wrapper::-webkit-scrollbar {
+    height: 12px;
+}
+
+.table-wrapper::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 10px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb {
+    background: rgba(0, 255, 255, 0.3);
+    border-radius: 10px;
+    border: 2px solid rgba(0, 0, 0, 0.5);
+}
+
+.table-wrapper::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 255, 255, 0.5);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: rgba(0, 255, 255, 0.05);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+table th,
+table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+}
+
+table th {
+    background: rgba(0, 255, 255, 0.1);
+    font-weight: bold;
+}
+
+/* En-têtes inclinés pour l'historique */
+table th.rotated-header {
+    height: 80px;
+    white-space: nowrap;
+    vertical-align: bottom;
+    padding: 5px 5px 5px 15px;
+}
+
+table th.rotated-header > div {
+    transform: rotate(-45deg);
+    width: 30px;
+    transform-origin: bottom left;
+}
+
+table tr:hover {
+    background: rgba(0, 255, 255, 0.15);
+}
+
+
+/* ============================================================
+   PAGINATION
+   ============================================================ */
+
+.pagination {
+    display: flex;
+    gap: var(--spacing-md);
+    justify-content: center;
+    align-items: center;
+    margin-top: 25px;
+}
+
+.pagination button {
+    background: transparent;
+    color: var(--color-primary);
+    border: 2px solid var(--color-primary);
+    padding: 8px 16px;
+    font-size: 1em;
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s;
+}
+
+.pagination button:hover:not([disabled]) {
+    background: var(--color-primary);
+    color: var(--color-bg);
+}
+
+.pagination button[disabled] {
+    background: #333;
+    color: #666;
+    border-color: #666;
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.pagination span {
+    color: var(--color-text);
+}
+
+
+/* ============================================================
+   GAME VIEW
+   ============================================================ */
+
 .game-container {
     display: flex;
     align-items: flex-start;
     gap: 20px;
 }
-.player-info {
-    background: rgba(0, 255, 255, 0.1);
-    padding: 20px;
-    border: 2px solid cyan;
-    border-radius: 5px;
+
+.game-score {
+    color: var(--color-primary);
+    font-size: 1.3em;
+    margin: 0 0 var(--spacing-md) 0;
+    text-align: center;
+}
+
+canvas {
+    border: 5px solid #333;
+}
+
+/* Overlay du compte à rebours */
+.countdown-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 1000;
+}
+
+.countdown-number {
+    font-family: monospace;
+    font-size: 4em;
+    color: var(--color-primary);
+}
+
+.game-container {
+    position: relative;
+}
+
+
+
+/* ============================================================
+   LEGACY SUPPORT (pour compatibilité)
+   ============================================================ */
+
+/* Anciens containers - alias vers nouveaux */
+.login-container,
+.register-container {
+    background: rgba(0, 255, 255, 0.05);
+    border: 3px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-xl) 50px;
+    width: 400px;
+    max-width: 90vw;
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+}
+
+.login-title,
+.register-title {
+    font-size: 2em;
+    font-family: fantasy;
+    color: var(--color-primary);
+    text-align: center;
+    margin: 0 0 30px 0;
+}
+
+.register-link {
+    text-align: center;
+    margin-top: 25px;
+    color: rgba(0, 255, 255, 0.7);
+    font-size: 0.95em;
+}
+
+.register-link a {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.3s;
+}
+
+.register-link a:hover {
+    color: #fff;
+    text-decoration: underline;
+}
+
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 768px) {
+    .page-title {
+        font-size: 2.5em;
+    }
+
+    .title {
+        font-size: 2em;
+    }
+
+    .app-container,
+    .form-container,
+    .content-container,
+    .list-container {
+        width: 95vw;
+        padding: var(--spacing-lg);
+    }
+
+    .btn-group {
+        flex-direction: column;
+    }
+
+    .btn-group .btn-secondary {
+        width: 100%;
+    }
+
+    table thead {
+        display: none;
+    }
+
+    table tr {
+        display: block;
+        margin-bottom: 12px;
+        padding: 10px;
+        background: rgba(0, 255, 255, 0.05);
+        border: 1px solid var(--color-border);
+        border-radius: var(--border-radius-sm);
+    }
+
+    table td {
+        display: flex;
+        justify-content: space-between;
+        font-size: 1rem;
+        padding: 6px 0;
+        border-bottom: none;
+    }
+
+    table td::before {
+        content: attr(data-label);
+        font-weight: bold;
+        color: var(--color-primary);
+    }
+}
+
+@media (max-width: 480px) {
+    .page-title {
+        font-size: 2em;
+    }
+
+    .login-container,
+    .register-container {
+        padding: 25px 20px;
+    }
+}
+
+/* ============================================================
+   END SCREEN
+   ============================================================ */
+#end-screen {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
     color: white;
 }
-.player-name {
-    color: cyan;
-    margin: 0 0 10px 0;
-    font-size: 1.5em;
+
+.end-container {
+    background: #222;
+    padding: 30px;
+    border-radius: 15px;
+    text-align: center;
+    width: 300px;
 }
-.score-label {
-    margin: 0;
-    font-size: 1em;
+
+.end-container button {
+    margin-top: 10px;
+    width: 100%;
+    padding: 10px;
+    font-size: 18px;
 }
-.score-value {
-    color: cyan;
-    font-size: 1.5em;
-    margin: 5px 0;
+
+/* LISTE DE CLASSEMENT EN FIN DE PARTIE */
+#end-ranking {
+    list-style: none;
+    padding: 0;
+    margin-top: 15px;
+    text-align: left;
 }
-canvas { 
-    border: 5px solid #333;
+
+#end-ranking li {
+    padding: 10px;
+    margin-bottom: 8px;
+    border: 1px solid var(--color-primary);
+    background: rgba(0,255,255,0.1);
+    border-radius: var(--border-radius-sm);
 }

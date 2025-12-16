@@ -1,37 +1,68 @@
+/**
+ * Classe de rendu graphique du jeu Tron.
+ * Dessine les joueurs et leurs traces sur le canvas.
+ */
 export default class Renderer {
+    /**
+     * @param {HTMLCanvasElement} canvas - Canvas de rendu
+     * @param {number} cellSize - Taille d'une cellule en pixels (10 par défaut)
+     */
     constructor(canvas, cellSize = 10) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
         this.cellSize = cellSize;
     }
 
+    /**
+     * Efface le canvas avec un fond noir.
+     */
     clear() {
         this.ctx.fillStyle = 'black';
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
+    /**
+     * Dessine un joueur : sa trace complète + sa position actuelle (tête).
+     * @param {Object} player - Joueur à dessiner
+     */
     drawPlayer(player) {
         const { ctx, cellSize } = this;
-        ctx.fillStyle = player.color;
 
-        // trace du joueur
+        const trailColor = player.alive ? player.color : "#777777"; // gris si mort
+        const headColor  = player.alive ? player.color : "#777777";
+
+        // 1) Trace
+        ctx.fillStyle = trailColor;
         for (const pos of player.trail) {
             ctx.fillRect(pos.x * cellSize, pos.y * cellSize, cellSize, cellSize);
         }
 
-        // tête du joueur
+        // 2) Tête
+        ctx.fillStyle = headColor;
         ctx.fillRect(player.x * cellSize, player.y * cellSize, cellSize, cellSize);
+
+        // 3) Indicateur joueur local (optionnel : seulement si vivant)
+        ctx.textAlign = "center";
+        ctx.font = "10px Arial";
+
+        if (player.isLocal && player.alive) {
+            ctx.fillStyle = "#FFFF00";
+            ctx.fillText("▼", (player.x * cellSize) + (cellSize / 2), (player.y * cellSize) - 2);
+            ctx.fillText("VOUS", (player.x * cellSize) + (cellSize / 2), (player.y * cellSize) - 12);
+        }
     }
 
-    updateScoreDisplay(player) {
-        const scoreElement = document.getElementById('score');
-        scoreElement.textContent = player.score;
-    }
 
+    /**
+     * Dessine l'état complet du jeu.
+     * @param {Object} game - Instance du modèle Game
+     */
     draw(game) {
-        this.clear();
+        this.clear();  // Effacer l'ancien frame
+
+        // Dessiner tous les joueurs
         for (const player of game.players) {
-            if (player.alive) this.drawPlayer(player);
+            this.drawPlayer(player);
         }
     }
 }

@@ -1,233 +1,134 @@
-// Node.js WebSocket server script
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
-const WebSocketServer = require('websocket').server;
+/**
+ * Serveur WebSocket principal pour le jeu Tron.
+ * Gère les connexions, l'authentification, la file d'attente, les lobbies et les parties.
+ */
+const http = require("http");
+const WebSocketServer = require("websocket").server;
 
-// Import des fonctions de connexion à la base de données et des services
+// Configuration et services
 const connectDB = require("./config/db.js");
-const { createPlayer, checkLogin, getLeaderboard } = require("./services/playerService.js");
-const { addGame } = require("./services/gameService.js");
+const { getLeaderboard } = require("./services/playerService.js");
+const { getPlayerHistory } = require("./services/gameService.js");
 
-// Import des gestionnaires
+// Gestionnaires (singletons)
+const AuthManager = require("./managers/AuthManager.js");
 const QueueManager = require("./managers/QueueManager.js");
 const GameManager = require("./managers/GameManager.js");
+const LobbyManager = require("./managers/LobbyManager.js");
 
-// Connexion à la base de données
+// Connexion à MongoDB
 connectDB();
 
+// Création du serveur HTTP
 const server = http.createServer();
+const authManager = AuthManager.getInstance();
+const gameManager = GameManager.getInstance();
+const lobbyManager = LobbyManager.getInstance();
+const queueManager = QueueManager.getInstance();
 
-// Initialiser les gestionnaires
-const queueManager = new QueueManager();
-const gameManager = new GameManager();
+// Démarrage du serveur
+server.listen(9898, () => console.log("[Server] Écoute sur le port 9898"));
 
-// Map pour associer les connexions aux pseudos des joueurs
-const connections = new Map(); // connection -> pseudo
+// Serveur WebSocket
+const wsServer = new WebSocketServer({ httpServer: server });
 
-server.listen(9898, () => console.log('Server is listening on port 9898 (localhost:9898)'));
-const wsServer = new WebSocketServer({
-  httpServer: server,
-});
-wsServer.on('request', function(request) {
+wsServer.on('request', function (request) {
     const connection = request.accept(null, request.origin);
-    
-    connection.on('message', async function(message) {        
-        console.log('Received Message:', message.utf8Data);
-        
+
+    /**
+     * Gère les messages reçus depuis un client.
+     */
+    connection.on('message', async function (message) {
         try {
             const data = JSON.parse(message.utf8Data);
 
             switch (data.type) {
-                case "REGISTER": // Création d'un nouveau joueur
-                    connection.sendUTF(JSON.stringify(
-                        await createPlayer(data.pseudo, data.password)
-                    ));
+                // === AUTHENTIFICATION ===
+                case "REGISTER":
+                    await authManager.handleRegister(connection, data.pseudo, data.password);
                     break;
 
-                case "LOGIN": // Identification d'un joueur
-                    const loginResult = await checkLogin(data.pseudo, data.password);
-                    connection.sendUTF(JSON.stringify(loginResult));
-                    
-                    // Si connexion réussie, associer la connexion au pseudo
-                    if (loginResult.type === "success" || loginResult.type === "SUCCESS") {
-                        connections.set(connection, data.pseudo);
-                        console.log(`[Server] ${data.pseudo} connecté`);
-                    }
+                case "LOGIN":
+                    await authManager.handleLogin(connection, data.pseudo, data.password);
                     break;
 
-                case "LEADERBOARD": // Récupération des données du classement
-                    connection.sendUTF(JSON.stringify(
-                        await getLeaderboard()
-                    ));
+                // === CLASSEMENT ===
+                case "LEADERBOARD":
+                    // Récupérer le leaderboard pour le mode demandé (défaut: FOUR_PLAYERS)
+                    connection.sendUTF(JSON.stringify(await getLeaderboard(data.gameMode)));
                     break;
 
-                case "JOIN_QUEUE": // Rejoindre la file d'attente
-                    const pseudo = connections.get(connection);
-                    
-                    if (!pseudo) {
-                        connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "JOIN_QUEUE",
-                            message: "Vous devez être connecté pour rejoindre une partie."
-                        }));
-                        break;
-                    }
+                // === HISTORIQUE DES PARTIES ===
+                case "PLAYER_HISTORY":
+                    // Récupérer l'historique des parties du joueur
+                    connection.sendUTF(JSON.stringify(await getPlayerHistory(data.pseudo)));
+                    break;
 
-                    // Vérifier si le joueur n'est pas déjà dans une partie
-                    if (gameManager.isPlayerInGame(pseudo)) {
-                        connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "JOIN_QUEUE",
-                            message: "Vous êtes déjà dans une partie en cours."
-                        }));
-                        break;
-                    }
-
-                    // Ajouter le joueur à la file
-                    const queueResult = queueManager.addPlayer(pseudo, connection);
-                    connection.sendUTF(JSON.stringify(queueResult));
-
-                    // Notifier tous les joueurs en attente
-                    queueManager.notifyWaitingPlayers();
-
-                    // Vérifier si on peut créer une partie
-                    const gamePlayers = queueManager.checkAndCreateGame();
-                    if (gamePlayers) {
-                        console.log('[Server] Création d\'une partie avec:', gamePlayers.map(p => p.pseudo).join(', '));
-                        
-                        // Créer la partie avec le GameManager
-                        const gameId = gameManager.createGame(gamePlayers);
-                        
-                        // Planifier la sauvegarde de la partie après sa fin
-                        scheduleGameSave(gameId);
+                // === FILE D'ATTENTE ===
+                case "JOIN_QUEUE":
+                    const gameData = queueManager.handleJoinQueue(connection, data.gameMode);
+                    if (gameData) {
+                        gameManager.createGame(gameData.players, gameData.gameMode);
                     }
                     break;
 
-                case "CHANGE_DIRECTION": // Changer la direction d'un joueur
-                    const playerPseudo = connections.get(connection);
-                    
-                    if (!playerPseudo) {
-                        connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "CHANGE_DIRECTION",
-                            message: "Vous devez être connecté."
-                        }));
-                        break;
-                    }
-
-                    if (!data.direction) {
-                        connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "CHANGE_DIRECTION",
-                            message: "Direction manquante."
-                        }));
-                        break;
-                    }
-
-                    // Valider la direction
-                    const validDirections = ["UP", "DOWN", "LEFT", "RIGHT"];
-                    if (!validDirections.includes(data.direction)) {
-                        connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "CHANGE_DIRECTION",
-                            message: "Direction invalide."
-                        }));
-                        break;
-                    }
-
-                    // Changer la direction via le GameManager
-                    const success = gameManager.changePlayerDirection(playerPseudo, data.direction);
-                    
-                    if (!success) {
-                        connection.sendUTF(JSON.stringify({
-                            type: "ERROR",
-                            action: "CHANGE_DIRECTION",
-                            message: "Impossible de changer de direction."
-                        }));
-                    }
+                case "LEAVE_QUEUE":
+                    const pseudoQueue = authManager.getPlayerPseudo(connection);
+                    if (pseudoQueue) queueManager.removePlayer(pseudoQueue);
                     break;
 
-                case "ADD_GAME": // Ajout d'une nouvelle partie et mise à jour des statistiques des joueurs (Legacy)
-                    connection.sendUTF(JSON.stringify(
-                        await addGame(data.players)
-                    ));
+                // === LOBBIES ===
+                case "GET_LOBBIES":
+                    lobbyManager.getLobbies(connection);
                     break;
-                
-                case "STATS": // Récupérer les statistiques du serveur
-                    const stats = {
-                        queue: queueManager.getWaitingCount(),
-                        games: gameManager.getStats()
-                    };
-                    connection.sendUTF(JSON.stringify({
-                        type: "SUCCESS",
-                        action: "STATS",
-                        data: stats
-                    }));
+
+                case "CREATE_LOBBY":
+                    lobbyManager.createLobby(connection);
+                    break;
+
+                case "UPDATE_LOBBY":
+                    lobbyManager.updateLobby(connection, data.lobbyCode, data.maxPlayers, data.isPrivate);
+                    break;
+
+                case "JOIN_LOBBY":
+                    lobbyManager.joinLobby(connection, data.lobbyCode, data.codeEntered);
+                    break;
+
+                case "LEAVE_LOBBY":
+                    lobbyManager.leaveLobby(connection);
+                    break;
+
+                case "KICK_PLAYER":
+                    lobbyManager.kickPlayer(connection, data.lobbyCode, data.pseudo);
+                    break;
+
+                case "START_LOBBY_GAME":
+                    lobbyManager.startGame(connection, data.lobbyCode);
+                    break;
+
+                // === JEU ===
+                case "CHANGE_DIRECTION":
+                    gameManager.handleChangeDirection(connection, data.direction);
                     break;
             }
         } catch (error) {
-            console.error('[Server] Erreur traitement message:', error);
+            console.error('[Server] Erreur:', error);
             connection.sendUTF(JSON.stringify({
                 type: "ERROR",
-                message: "Erreur serveur lors du traitement du message"
+                data: { message: "Erreur serveur" }
             }));
         }
     });
-    
-    connection.on('close', function(reasonCode, description) {
-        const pseudo = connections.get(connection);
-        
+
+    /**
+     * Gère la déconnexion d'un client.
+     */
+    connection.on('close', function () {
+        const pseudo = authManager.handleDisconnect(connection);
         if (pseudo) {
-            console.log(`[Server] ${pseudo} déconnecté`);
-            
-            // Retirer le joueur de la file d'attente s'il y était
             queueManager.removePlayer(pseudo);
-            
-            // Notifier le GameManager de la déconnexion
             gameManager.handlePlayerDisconnect(pseudo);
-            
-            // Notifier les autres joueurs en attente
-            queueManager.notifyWaitingPlayers();
-            
-            // Supprimer la connexion de la map
-            connections.delete(connection);
-        } else {
-            console.log('[Server] Client déconnecté');
+            lobbyManager.handleDisconnect(pseudo);
         }
     });
 });
-
-/**
- * Planifie la sauvegarde d'une partie terminée en base de données
- * @param {string} gameId - ID de la partie à surveiller
- */
-function scheduleGameSave(gameId) {
-    // Vérifier régulièrement si la partie est terminée
-    const checkInterval = setInterval(async () => {
-        const gameData = gameManager.getGameDataForDB(gameId);
-        
-        if (gameData) {
-            // La partie est terminée, la sauvegarder
-            clearInterval(checkInterval);
-            
-            try {
-                await addGame(gameData.players);
-                console.log(`[Server] Partie ${gameId} sauvegardée en BD`);
-            } catch (error) {
-                console.error(`[Server] Erreur sauvegarde partie ${gameId}:`, error);
-            }
-            
-            // Nettoyer la partie après un délai
-            setTimeout(() => {
-                gameManager.cleanupGame(gameId);
-            }, 30000); // Nettoyer après 30 secondes
-        }
-    }, 2000); // Vérifier toutes les 2 secondes
-
-    // Timeout de sécurité (arrêter après 10 minutes max)
-    setTimeout(() => {
-        clearInterval(checkInterval);
-        gameManager.cleanupGame(gameId);
-    }, 600000); // 10 minutes
-}

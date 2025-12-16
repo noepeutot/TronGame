@@ -25,9 +25,11 @@ server/
 │   ├── db.js              # Configuration MongoDB
 │   └── init_db.js         # Script d'initialisation de la BD
 ├── managers/
+│   ├── AuthManager.js     # Gestion de l'authentification
 │   ├── QueueManager.js    # Gestion de la file d'attente
 │   ├── GameManager.js     # Gestion des parties
-│   └── Game.js            # Logique d'une partie individuelle
+│   ├── Game.js            # Logique d'une partie individuelle
+│   └── Player.js          # État d'un joueur en partie
 ├── models/
 │   ├── player.js          # Modèle Mongoose des joueurs
 │   └── game.js            # Modèle Mongoose des parties
@@ -74,88 +76,6 @@ node Server.js
 
 Le serveur démarre sur **`ws://localhost:9898`**
 
-## 🎮 Architecture du système
+## 📖 Documentation API
 
-### File d'attente (QueueManager)
-
-- Gère une file d'attente globale de joueurs
-- Quand 4 joueurs sont en attente → crée automatiquement une partie
-- Notifie tous les joueurs en temps réel
-
-### Gestion des parties (GameManager)
-
-- Gère plusieurs parties en parallèle
-- Associe chaque joueur à sa partie
-- Coordonne la création et le nettoyage des parties
-
-### Logique de jeu (Game)
-
-- Grille de 50×50 par défaut
-- 10 ticks par seconde (100ms)
-- Détection de collisions côté serveur
-- Scoring : temps de survie + kills × 100
-- Sauvegarde automatique en BD à la fin
-- **Architecture événementielle** : seuls les changements (TURN, COLLISION) sont diffusés
-
-## 🔧 Fonctionnalités principales
-
-### ✅ Implémenté
-
-- [x] Authentification (inscription/connexion)
-- [x] File d'attente automatique (4 joueurs)
-- [x] Création de parties automatique
-- [x] Gestion de plusieurs parties en parallèle
-- [x] Grille de jeu 50×50
-- [x] Mouvements des joueurs
-- [x] Détection de collisions (murs + traces)
-- [x] Élimination des joueurs
-- [x] Système de scoring (survie + kills)
-- [x] Gestion de la déconnexion
-- [x] Sauvegarde automatique en BD
-- [x] Classement (leaderboard)
-- [x] Statistiques du serveur
-
-### 📌 Configuration
-
-| Paramètre | Valeur | Modifiable dans |
-|-----------|--------|-----------------|
-| Joueurs par partie | 4 | `QueueManager.js` |
-| Taille de la grille | 50×50 | `GameManager.js` |
-| Vitesse de jeu | 10 ticks/sec | `Game.js` |
-| Countdown | 3 secondes | `GameManager.js` |
-
-## 📡 Messages WebSocket
-
-### Client → Serveur
-
-| Type | Description | Paramètres |
-|------|-------------|------------|
-| `REGISTER` | Inscription | `pseudo`, `password` |
-| `LOGIN` | Connexion | `pseudo`, `password` |
-| `JOIN_QUEUE` | Rejoindre file | - |
-| `CHANGE_DIRECTION` | Changer direction | `direction` |
-| `LEADERBOARD` | Classement | - |
-| `STATS` | Statistiques serveur | - |
-
-### Serveur → Client
-
-| Action | Description | Quand |
-|--------|-------------|-------|
-| `QUEUE_UPDATE` | Mise à jour file | Auto (file) |
-| `GAME_PREPARING` | Partie trouvée | Auto (4 joueurs) |
-| `GAME_STATE` | État initial complet | Une fois (démarrage) |
-| `TURN` | Changement direction | Auto (événement) |
-| `COLLISION` | Collision joueur | Auto (événement) |
-| `GAME_END` | Fin de partie | Auto (1 vivant) |
-
-📖 **Documentation complète** : `API_DOCUMENTATION.md`
-
-## 🎯 Architecture événementielle
-
-Le serveur utilise un modèle de communication optimisé :
-
-- **État initial** : envoyé une fois au démarrage (`GAME_STATE`)
-- **Simulation côté client** : le client calcule les positions des joueurs localement
-- **Événements uniquement** : le serveur envoie seulement les changements (`TURN`, `COLLISION`)
-
-Cela permet au serveur de gérer beaucoup plus de parties simultanées avec une latence réduite.
+Voir [API_DOCUMENTATION.md](./API_DOCUMENTATION.md) pour la liste complète des messages WebSocket.

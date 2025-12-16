@@ -1,70 +1,76 @@
-const Game = require("./Game.js");
+const Game = require("../entities/Game.js");
+const AuthManager = require("./AuthManager.js");
+
+const authManager = AuthManager.getInstance();
 
 /**
- * Classe GameManager
- * Gère plusieurs parties de Tron en parallèle
+ * Gestionnaire des parties de jeu.
+ * Gère la création, le démarrage et le suivi des parties en cours.
+ * Implémenté en singleton pour un accès global.
  */
 class GameManager {
   constructor() {
-    // Map des parties en cours : gameId -> Game
-    this.games = new Map();
-    
-    // Map pour associer les joueurs à leur partie : pseudo -> gameId
-    this.playerToGame = new Map();
-    
-    // Compteur pour les IDs de partie
+    this.games = new Map();           // gameId -> Game
+    this.playerToGame = new Map();    // pseudo -> gameId
     this.nextGameId = 1;
-    
-    // Configuration
-    this.GRID_SIZE = 50; // Taille de la grille par défaut
-    this.COUNTDOWN_DURATION = 3; // Secondes avant le démarrage
+    this.GRID_SIZE = 50;              // Taille grille par défaut
+    this.START_DELAY = 3000;          // Délai avant démarrage (ms)
   }
 
   /**
-   * Crée une nouvelle partie avec les joueurs fournis
-   * @param {Array} players - Tableau des joueurs {pseudo, connection}
+   * Récupère l'instance unique de GameManager.
+   * @returns {GameManager} Instance singleton
+   */
+  static getInstance() {
+    if (!GameManager.instance) {
+      GameManager.instance = new GameManager();
+    }
+    return GameManager.instance;
+  }
+
+  /**
+   * Crée une nouvelle partie avec les joueurs fournis.
+   * @param {Array} players - Joueurs [{pseudo, connection}]
+   * @param {string} gameMode - Mode de jeu
    * @returns {string} ID de la partie créée
    */
-  createGame(players) {
-    // Générer un ID de partie unique
+  createGame(players, gameMode) {
     const gameId = `game_${this.nextGameId++}`;
-    
-    // Créer la partie avec les joueurs fournis
-    const game = new Game(gameId, players, this.GRID_SIZE);
+
+    // Créer la partie
+    const game = new Game(gameId, players, gameMode, this.GRID_SIZE, this);
     this.games.set(gameId, game);
-    
-    // Associer chaque joueur à cette partie
+
+    // Associer les joueurs à la partie
     players.forEach(player => {
       this.playerToGame.set(player.pseudo, gameId);
     });
 
-    console.log(`[GameManager] Partie ${gameId} créée avec ${players.length} joueurs`);
-    
-    // Notifier les joueurs que la partie se prépare
-    this.notifyGamePreparing(game);
-    
-    // Démarrer la partie après le décompte
+    console.log(`[GameManager] Partie ${gameId} (${gameMode}) créée`);
+
+    // Notifier et démarrer après le délai
+    const startTime = Date.now() + this.START_DELAY;
+    this.notifyGameStarting(game, startTime);
+
     setTimeout(() => {
-      if (this.games.has(gameId)) {
-        game.start();
-      }
-    }, this.COUNTDOWN_DURATION * 1000);
+      if (this.games.has(gameId)) game.start();
+    }, this.START_DELAY);
 
     return gameId;
   }
 
   /**
-   * Notifie les joueurs que la partie se prépare
+   * Notifie les joueurs que la partie va commencer.
+   * @param {Game} game - Partie
+   * @param {number} startTime - Timestamp de démarrage
    */
-  notifyGamePreparing(game) {
-    const prepMessage = {
-      type: "INFO",
-      action: "GAME_PREPARING",
-      message: `Partie trouvée ! Démarrage dans ${this.COUNTDOWN_DURATION} secondes...`,
+  notifyGameStarting(game, startTime) {
+    const message = {
+      type: "GAME_STARTING",
       data: {
-        gameId: game.gameId,
+        startTime,
         gridSize: game.gridSize,
-        countdown: this.COUNTDOWN_DURATION,
+        tickRate: game.tickRate,
         players: game.players.map(p => ({
           pseudo: p.pseudo,
           color: p.color,
@@ -74,139 +80,123 @@ class GameManager {
       }
     };
 
-    // Envoyer la notification à tous les joueurs de la partie
     game.players.forEach(player => {
       try {
-        player.connection.sendUTF(JSON.stringify(prepMessage));
+        player.connection.sendUTF(JSON.stringify(message));
       } catch (error) {
-        console.error(`[GameManager] Erreur notification préparation à ${player.pseudo}:`, error);
+        console.error(`[GameManager] Erreur notification à ${player.pseudo}`);
       }
     });
   }
 
   /**
-   * Change la direction d'un joueur dans sa partie
+   * Change la direction d'un joueur.
    * @param {string} pseudo - Pseudo du joueur
-   * @param {string} direction - Nouvelle direction (UP/DOWN/LEFT/RIGHT)
-   * @returns {boolean} Succès ou échec
+   * @param {string} direction - Nouvelle direction
+   * @returns {boolean} Succès
    */
   changePlayerDirection(pseudo, direction) {
     const gameId = this.playerToGame.get(pseudo);
-    
-    if (!gameId) {
-      console.log(`[GameManager] ${pseudo} n'est pas dans une partie`);
-      return false;
-    }
+    if (!gameId) return false;
 
     const game = this.games.get(gameId);
-    if (!game) {
-      console.log(`[GameManager] Partie ${gameId} introuvable`);
-      return false;
-    }
+    if (!game) return false;
 
     return game.changePlayerDirection(pseudo, direction);
   }
 
   /**
-   * Gère la déconnexion d'un joueur
+   * Gère une requête de changement de direction.
+   * @param {Object} connection - Connexion WebSocket
+   * @param {string} direction - Direction demandée
+   */
+  handleChangeDirection(connection, direction) {
+    const pseudo = authManager.getPlayerPseudo(connection);
+
+    if (!pseudo) {
+      connection.sendUTF(JSON.stringify({
+        type: "CHANGE_DIRECTION_ERROR",
+        data: { message: "Non connecté." }
+      }));
+      return;
+    }
+
+    // Valider la direction
+    const validDirections = ["UP", "DOWN", "LEFT", "RIGHT"];
+    if (!direction || !validDirections.includes(direction)) {
+      connection.sendUTF(JSON.stringify({
+        type: "CHANGE_DIRECTION_ERROR",
+        data: { message: "Direction invalide." }
+      }));
+      return;
+    }
+
+    const success = this.changePlayerDirection(pseudo, direction);
+    if (!success) {
+      connection.sendUTF(JSON.stringify({
+        type: "CHANGE_DIRECTION_ERROR",
+        data: { message: "Impossible de changer de direction." }
+      }));
+    }
+  }
+
+  /**
+   * Gère la déconnexion d'un joueur.
    * @param {string} pseudo - Pseudo du joueur déconnecté
    */
   handlePlayerDisconnect(pseudo) {
-    // Trouver l'ID de la partie du joueur
     const gameId = this.playerToGame.get(pseudo);
-    
+
     if (gameId) {
-      // Trouver la partie
       const game = this.games.get(gameId);
-      if (game) {
-        // Gérer la déconnexion du joueur dans la partie
-        game.handlePlayerDisconnect(pseudo);
-      }
-      
-      // Retirer l'association
+      if (game) game.handlePlayerDisconnect(pseudo);
       this.playerToGame.delete(pseudo);
     }
   }
 
   /**
-   * Nettoie une partie terminée
-   * @param {string} gameId - ID de la partie à nettoyer
+   * Nettoie une partie terminée.
+   * @param {string} gameId - ID de la partie
    */
   cleanupGame(gameId) {
     const game = this.games.get(gameId);
-    
-    if (game) {
-      // Retirer tous les joueurs de la map playerToGame
-      game.players.forEach(player => {
-        this.playerToGame.delete(player.pseudo);
-      });
 
-      // Supprimer la partie
+    if (game) {
+      game.players.forEach(p => this.playerToGame.delete(p.pseudo));
       this.games.delete(gameId);
-      
       console.log(`[GameManager] Partie ${gameId} nettoyée`);
     }
   }
 
   /**
-   * Récupère les données d'une partie pour la sauvegarde en BD
+   * Récupère les données d'une partie pour sauvegarde en BD.
+   * Inclut le gameMode pour les statistiques par mode.
    * @param {string} gameId - ID de la partie
-   * @returns {object|null} Données de la partie pour MongoDB
+   * @returns {Object|null} Données pour MongoDB {players, duration, gameMode}
    */
   getGameDataForDB(gameId) {
     const game = this.games.get(gameId);
-    
-    if (!game || game.state !== "FINISHED") {
-      return null;
-    }
+    if (!game || game.state !== "FINISHED") return null;
 
-    // Trier les joueurs par score
     const sortedPlayers = [...game.players].sort((a, b) => b.score - a.score);
-
-    // Préparer les données pour MongoDB
     return {
-      players: sortedPlayers.map(player => ({
-        pseudo: player.pseudo,
-        score: player.score,
-        winner: player.winner || false
+      gameMode: game.gameMode,
+      players: sortedPlayers.map(p => ({
+        pseudo: p.pseudo,
+        score: p.score,
+        winner: p.winner || false
       })),
       duration: Math.floor((game.endTime - game.startTime) / 1000)
     };
   }
 
   /**
-   * Vérifie si un joueur est dans une partie
+   * Vérifie si un joueur est dans une partie.
    * @param {string} pseudo - Pseudo du joueur
-   * @returns {boolean}
+   * @returns {boolean} true si en partie
    */
   isPlayerInGame(pseudo) {
     return this.playerToGame.has(pseudo);
-  }
-
-  /**
-   * Récupère le nombre de parties actives
-   * @returns {number}
-   */
-  getActiveGamesCount() {
-    return this.games.size;
-  }
-
-  /**
-   * Récupère des statistiques sur les parties sur le serveur
-   * @returns {object}
-   */
-  getStats() {
-    const playingGames = Array.from(this.games.values()).filter(g => g.state === "PLAYING").length;
-    const waitingGames = Array.from(this.games.values()).filter(g => g.state === "WAITING").length;
-    const finishedGames = Array.from(this.games.values()).filter(g => g.state === "FINISHED").length;
-
-    return {
-      total: this.games.size,
-      playing: playingGames,
-      waiting: waitingGames,
-      finished: finishedGames,
-      activePlayers: this.playerToGame.size
-    };
   }
 }
 

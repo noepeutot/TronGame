@@ -1,117 +1,60 @@
 # Documentation API WebSocket - Serveur Tron
 
-## Vue d'ensemble
+**Port :** 9898 | **Protocole :** WebSocket
 
-Le serveur Tron gère l'authentification, les files d'attente, et les parties de jeu en temps réel via WebSocket.
+---
 
-**Port:** 9898  
-**Protocole:** WebSocket
+## Workflow d'une partie
+
+```
+1. Connexion WebSocket
+2. LOGIN ou REGISTER
+3. JOIN_QUEUE (avec gameMode)
+4. Attente des autres joueurs...
+5. GAME_STARTING → Partie commence
+6. CHANGE_DIRECTION ↔ TURN (boucle de jeu)
+7. COLLISION (quand un joueur meurt)
+8. GAME_END → Fin de partie
+```
 
 ---
 
 ## Messages Client → Serveur
 
-### 1. Inscription (REGISTER)
-
-Créer un nouveau compte joueur.
-
-```json
-{
-  "type": "REGISTER",
-  "pseudo": "player1",
-  "password": "1234"
-}
-```
-
-**Réponse:**
-```json
-{
-  "type": "SUCCESS",
-  "action": "register",
-  "message": "Joueur player1 créé."
-}
-```
+| Type | Description | Paramètres | Exemple JSON |
+|------|-------------|------------|--------------|
+| `REGISTER` | Créer un compte | `pseudo` (string, min 4 car.), `password` (string, min 4 car.) | `{"type":"REGISTER","pseudo":"player1","password":"1234"}` |
+| `LOGIN` | Se connecter | `pseudo` (string), `password` (string) | `{"type":"LOGIN","pseudo":"player1","password":"1234"}` |
+| `JOIN_QUEUE` | Rejoindre la file d'attente | `gameMode` : `SOLO` \| `TWO_PLAYERS` \| `FOUR_PLAYERS` | `{"type":"JOIN_QUEUE","gameMode":"FOUR_PLAYERS"}` |
+| `LEAVE_QUEUE` | Quitter la file d'attente | aucun | `{"type":"LEAVE_QUEUE"}` |
+| `CHANGE_DIRECTION` | Changer de direction | `direction` : `UP` \| `DOWN` \| `LEFT` \| `RIGHT` | `{"type":"CHANGE_DIRECTION","direction":"UP"}` |
+| `LEADERBOARD` | Récupérer le classement | `gameMode` : `SOLO` \| `TWO_PLAYERS` \| `FOUR_PLAYERS` (optionnel, défaut: `FOUR_PLAYERS`) | `{"type":"LEADERBOARD","gameMode":"SOLO"}` |
 
 ---
 
-### 2. Connexion (LOGIN)
+## Messages Serveur → Client
 
-Se connecter avec un compte existant.
+### Réponses aux actions
 
+| Type | Description | Données | Exemple JSON |
+|------|-------------|---------|--------------|
+| `REGISTER_SUCCESS` | Inscription réussie | `data.message` | `{"type":"REGISTER_SUCCESS","data":{"message":"Joueur player1 créé."}}` |
+| `REGISTER_ERROR` | Erreur inscription | `data.message` | `{"type":"REGISTER_ERROR","data":{"message":"Ce pseudo est déjà utilisé."}}` |
+| `LOGIN_SUCCESS` | Connexion réussie | `data.message` | `{"type":"LOGIN_SUCCESS","data":{"message":"Connexion réussie."}}` |
+| `LOGIN_ERROR` | Erreur connexion | `data.message` | `{"type":"LOGIN_ERROR","data":{"message":"Mot de passe incorrect."}}` |
+| `JOIN_QUEUE_SUCCESS` | Ajouté à la file | aucune | `{"type":"JOIN_QUEUE_SUCCESS"}` |
+| `JOIN_QUEUE_ERROR` | Erreur file | `data.message` | `{"type":"JOIN_QUEUE_ERROR","data":{"message":"Vous êtes déjà dans une partie."}}` |
+| `LEADERBOARD_SUCCESS` | Classement | `data.players[]`, `data.gameMode` | Voir détail ci-dessous |
+
+**Exemple `LEADERBOARD_SUCCESS` :**
 ```json
 {
-  "type": "LOGIN",
-  "pseudo": "player1",
-  "password": "1234"
-}
-```
-
-**Réponse:**
-```json
-{
-  "type": "SUCCESS",
-  "action": "login",
-  "message": "Connexion réussie."
-}
-```
-
----
-
-### 3. Rejoindre la file d'attente (JOIN_QUEUE)
-
-Rejoindre la file d'attente pour trouver une partie.
-
-```json
-{
-  "type": "JOIN_QUEUE"
-}
-```
-
-**Réponse (en attente):**
-```json
-{
-  "type": "SUCCESS",
-  "action": "JOIN_QUEUE",
-  "message": "En attente... (2/4 joueurs)",
+  "type": "LEADERBOARD_SUCCESS",
   "data": {
-    "position": 2,
-    "playersNeeded": 4
-  }
-}
-```
-
-**Mise à jour automatique (QUEUE_UPDATE):**
-```json
-{
-  "type": "INFO",
-  "action": "QUEUE_UPDATE",
-  "message": "En attente... (3/4 joueurs)",
-  "data": {
-    "position": 2,
-    "totalWaiting": 3,
-    "playersNeeded": 4
-  }
-}
-```
-
-**Quand la partie est prête (GAME_PREPARING):**
-```json
-{
-  "type": "INFO",
-  "action": "GAME_PREPARING",
-  "message": "Partie trouvée ! Démarrage dans 3 secondes...",
-  "data": {
-    "gameId": "game_1",
-    "gridSize": 50,
-    "countdown": 3,
+    "gameMode": "FOUR_PLAYERS",
     "players": [
-      {
-        "pseudo": "player1",
-        "color": "#FF0000",
-        "position": { "x": 5, "y": 5 },
-        "direction": "RIGHT"
-      },
-      // ... autres joueurs
+      {"rank": 1, "pseudo": "player1", "score": 1500, "winrate": 75},
+      {"rank": 2, "pseudo": "player2", "score": 1200, "winrate": 60}
     ]
   }
 }
@@ -119,180 +62,40 @@ Rejoindre la file d'attente pour trouver une partie.
 
 ---
 
-### 4. Changer de direction (CHANGE_DIRECTION)
+### Messages automatiques (pendant le jeu)
 
-Changer la direction de déplacement pendant une partie.
+| Type | Quand | Données | Exemple JSON |
+|------|-------|---------|--------------|
+| `GAME_STARTING` | Partie trouvée, démarrage dans 5s | `startTime`, `gridSize`, `tickRate`, `players[]` | Voir détail ci-dessous |
+| `TURN` | Un joueur a changé de direction | `pseudo`, `direction` | `{"type":"TURN","data":{"pseudo":"player1","direction":"LEFT"}}` |
+| `COLLISION` | Un joueur est mort | `pseudo`, `byWho` | `{"type":"COLLISION","data":{"pseudo":"player2","byWho":"WALL"}}` |
+| `GAME_END` | Partie terminée | `duration`, `ranking[]` | Voir détail ci-dessous |
 
+**Exemple `GAME_STARTING` :**
 ```json
 {
-  "type": "CHANGE_DIRECTION",
-  "direction": "UP"
-}
-```
-
-**Directions valides:** `"UP"`, `"DOWN"`, `"LEFT"`, `"RIGHT"`
-
-**Note:** Les demi-tours (180°) sont automatiquement refusés.
-
----
-
-### 5. Obtenir le classement (LEADERBOARD)
-
-Récupérer le classement des meilleurs joueurs.
-
-```json
-{
-  "type": "LEADERBOARD"
-}
-```
-
-**Réponse:**
-```json
-{
-  "type": "SUCCESS",
-  "action": "LEADERBOARD",
-  "data": [
-    {
-      "rank": 1,
-      "pseudo": "player1",
-      "score": 5000,
-      "winrate": 75
-    },
-    // ... autres joueurs
-  ]
-}
-```
-
----
-
-### 6. Statistiques du serveur (STATS)
-
-Obtenir les statistiques en temps réel du serveur.
-
-```json
-{
-  "type": "STATS"
-}
-```
-
-**Réponse:**
-```json
-{
-  "type": "SUCCESS",
-  "action": "STATS",
+  "type": "GAME_STARTING",
   "data": {
-    "queue": 2,
-    "games": {
-      "total": 3,
-      "playing": 2,
-      "waiting": 1,
-      "finished": 0,
-      "activePlayers": 8
-    }
-  }
-}
-```
-
----
-
-## Messages Serveur → Client (automatiques)
-
-### État initial du jeu (GAME_STATE)
-
-Envoyé une seule fois au démarrage de la partie.
-
-```json
-{
-  "type": "GAME_STATE",
-  "data": {
-    "gameId": "game_1",
-    "state": "PLAYING",
+    "startTime": 1702156800000,
     "gridSize": 50,
+    "tickRate": 200,
     "players": [
-      {
-        "pseudo": "player1",
-        "index": 0,
-        "color": "#FF0000",
-        "position": { "x": 5, "y": 5 },
-        "direction": "RIGHT",
-        "alive": true,
-        "score": 0,
-        "kills": 0
-      },
-      // ... autres joueurs
-    ],
-    "grid": [
-      // Grille 50x50 : 0 = vide, 1-4 = trace du joueur (index+1)
+      {"pseudo": "player1", "color": "#FF0000", "position": {"x": 5, "y": 5}, "direction": "RIGHT"},
+      {"pseudo": "player2", "color": "#00FF00", "position": {"x": 44, "y": 44}, "direction": "LEFT"}
     ]
   }
 }
 ```
 
-**Note:** Ce message contient l'état complet initial. Ensuite, seuls les événements (TURN, COLLISION) sont envoyés.
-
----
-
-### Changement de direction (TURN)
-
-Envoyé automatiquement quand un joueur change de direction.
-
+**Exemple `GAME_END` :**
 ```json
 {
-  "type": "TURN",
-  "idPlayer": "player1",
-  "direction": "LEFT"
-}
-```
-
-**Directions possibles:** `"UP"`, `"DOWN"`, `"LEFT"`, `"RIGHT"`
-
-**Note:** Le client doit appliquer ce changement de direction au joueur correspondant.
-
----
-
-### Collision d'un joueur (COLLISION)
-
-Envoyé automatiquement quand un joueur entre en collision.
-
-```json
-{
-  "type": "COLLISION",
-  "idPlayer": "player2",
-  "byWho": "wall"
-}
-```
-
-**Valeurs possibles pour `byWho`:**
-- `"wall"` : collision avec un mur
-- `"self"` : collision avec sa propre trace
-- `"disconnect"` : déconnexion du joueur
-- Un pseudo (ex: `"player1"`) : collision avec la trace d'un autre joueur
-
-**Note:** Le client doit marquer le joueur comme mort et arrêter son déplacement.
-
----
-
-### Fin de partie (GAME_END)
-
-Reçu quand la partie est terminée.
-
-```json
-{
-  "type": "SUCCESS",
-  "action": "GAME_END",
-  "message": "Partie terminée ! Gagnant : player1",
+  "type": "GAME_END",
   "data": {
-    "gameId": "game_1",
     "duration": 45,
     "ranking": [
-      {
-        "rank": 1,
-        "pseudo": "player1",
-        "score": 450,
-        "kills": 2,
-        "winner": true
-      },
-      // ... autres joueurs
+      {"rank": 1, "pseudo": "player1", "score": 850, "kills": 2, "winner": true},
+      {"rank": 2, "pseudo": "player2", "score": 200, "kills": 1, "winner": false}
     ]
   }
 }
@@ -300,84 +103,103 @@ Reçu quand la partie est terminée.
 
 ---
 
-## Logique du jeu
+## Valeurs de référence
 
-### Grille
-
-- Taille : 50x50 par défaut
-- Valeurs :
-  - `0` : case vide
-  - `1-4` : trace du joueur (index + 1)
-
-### Scoring
-
-- **Score = Temps de survie (secondes) + Kills × 100**
-- Le temps commence au démarrage de la partie
-- Un kill est attribué quand un joueur entre en collision avec la trace d'un autre
-
-### Démarrage
-
-1. 4 joueurs rejoignent la file d'attente
-2. Le serveur crée une partie automatiquement
-3. Compte à rebours de 3 secondes
-4. La partie démarre, les motos commencent à bouger
-
-### Positions de départ
-
-Les joueurs démarrent aux 4 coins de la grille :
-- **Joueur 1** : Haut-gauche, direction → DROITE
-- **Joueur 2** : Haut-droite, direction ← GAUCHE
-- **Joueur 3** : Bas-gauche, direction ↑ HAUT
-- **Joueur 4** : Bas-droite, direction ↓ BAS
-
-### Vitesse
-
-- 10 ticks par seconde (100ms par tick)
-- Tous les joueurs bougent à la même vitesse
-
-### Fin de partie
-
-La partie se termine quand il reste 1 ou 0 joueur vivant. Le gagnant est celui avec le meilleur score.
+| Élément | Valeurs possibles | Description |
+|---------|-------------------|-------------|
+| **direction** | `UP`, `DOWN`, `LEFT`, `RIGHT` | Sens de déplacement |
+| **gameMode** | `SOLO`, `TWO_PLAYERS`, `FOUR_PLAYERS` | Mode de jeu |
+| **byWho** | `WALL`, `SELF`, `DISCONNECT`, `<pseudo>` | Cause de la mort |
 
 ---
 
-## Gestion des erreurs
+## Configuration du serveur
 
-Toutes les erreurs renvoient un message avec le format :
+| Paramètre | Valeur | Description |
+|-----------|--------|-------------|
+| Taille grille | 50 × 50 | Nombre de cases |
+| Tick rate | 200 ms | Intervalle entre mouvements |
+| Délai avant départ | 5000 ms | Temps après GAME_STARTING |
+| Joueurs SOLO | 1 | Nombre de joueurs requis |
+| Joueurs TWO_PLAYERS | 2 | Nombre de joueurs requis |
+| Joueurs FOUR_PLAYERS | 4 | Nombre de joueurs requis |
 
-```json
-{
-  "type": "ERROR",
-  "action": "ACTION_NAME",
-  "message": "Description de l'erreur"
-}
+---
+
+## Calcul du score
+
+```
+Score = (Temps survie × 10) + (Kills × 100) + (Bonus gagnant × 200)
 ```
 
----
+| Composante | Points | Exemple |
+|------------|--------|---------|
+| Temps de survie | 10 pts/seconde | 15s → 150 pts |
+| Kill | 100 pts/kill | 2 kills → 200 pts |
+| Bonus gagnant | 200 pts | Dernier survivant |
 
-## Flux typique d'une partie
-
-1. **Connexion** : Client se connecte au WebSocket
-2. **LOGIN** : Client envoie ses identifiants
-3. **JOIN_QUEUE** : Client rejoint la file d'attente
-4. **QUEUE_UPDATE** : Client reçoit des mises à jour de la file
-5. **GAME_PREPARING** : 4 joueurs trouvés, préparation
-6. **GAME_STATE** : Client reçoit l'état initial complet (une seule fois)
-7. **Boucle de jeu** :
-   - Client simule le mouvement des joueurs localement
-   - **CHANGE_DIRECTION** : Client envoie ses changements de direction
-   - **TURN** : Client reçoit les changements de direction des autres joueurs
-   - **COLLISION** : Client reçoit les notifications de collision
-8. **GAME_END** : Partie terminée, classement final
-9. **Retour au menu** : Client peut rejoindre une nouvelle partie
+**Exemple :** Survie 15s + 2 kills + gagnant = 150 + 200 + 200 = **550 pts**
 
 ---
 
-## Notes techniques
+## Positions de départ par mode
 
-- **Persistance** : Les parties terminées sont automatiquement sauvegardées en MongoDB
-- **Déconnexion** : Un joueur déconnecté pendant une partie continue tout droit jusqu'à collision
-- **Nettoyage** : Les parties terminées sont nettoyées après 30 secondes
-- **Timeout** : Sécurité de 10 minutes maximum par partie
+### SOLO
+| Joueur | Position | Direction |
+|--------|----------|-----------|
+| 1 | (5, 5) | RIGHT |
+
+### TWO_PLAYERS
+| Joueur | Position | Direction |
+|--------|----------|-----------|
+| 1 | (5, 5) | RIGHT |
+| 2 | (44, 44) | LEFT |
+
+### FOUR_PLAYERS
+| Joueur | Position | Direction |
+|--------|----------|-----------|
+| 1 | (5, 5) | RIGHT |
+| 2 | (44, 5) | DOWN |
+| 3 | (5, 44) | UP |
+| 4 | (44, 44) | LEFT |
 
 ---
+
+## Structure des fichiers serveur
+
+| Fichier | Rôle |
+|---------|------|
+| `Server.js` | Point d'entrée, routage des messages WebSocket |
+| `managers/AuthManager.js` | Gestion connexion/inscription |
+| `managers/QueueManager.js` | Files d'attente par mode |
+| `managers/GameManager.js` | Création et gestion des parties |
+| `managers/Game.js` | Logique d'une partie (collisions, scoring) |
+| `managers/Player.js` | État d'un joueur en partie |
+| `services/playerService.js` | Opérations BD joueurs (leaderboard) |
+| `services/gameService.js` | Sauvegarde des parties en BD |
+| `models/player.js` | Schéma MongoDB joueur |
+| `models/game.js` | Schéma MongoDB partie |
+
+---
+
+## Schémas MongoDB
+
+### Player
+| Champ | Type | Description |
+|-------|------|-------------|
+| `pseudo` | String | Nom d'affichage |
+| `pseudo_lower` | String | Version lowercase (unique) |
+| `password` | String | Mot de passe hashé (bcrypt) |
+| `stats.SOLO` | Object | `{games_played, games_won, score_total}` |
+| `stats.TWO_PLAYERS` | Object | `{games_played, games_won, score_total}` |
+| `stats.FOUR_PLAYERS` | Object | `{games_played, games_won, score_total}` |
+| `created_at` | Date | Date création compte |
+| `last_login` | Date | Dernière connexion |
+
+### Game
+| Champ | Type | Description |
+|-------|------|-------------|
+| `date` | Date | Date de la partie |
+| `gameMode` | String | `SOLO` \| `TWO_PLAYERS` \| `FOUR_PLAYERS` |
+| `nb_players` | Number | Nombre de joueurs |
+| `players[]` | Array | `{player: ObjectId, score, winner}` |
