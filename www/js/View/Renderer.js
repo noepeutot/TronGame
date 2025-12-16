@@ -28,8 +28,8 @@ export default class Renderer {
     drawPlayer(player) {
         const { ctx, cellSize } = this;
 
-        const trailColor = player.alive ? player.color : "#777777"; // gris si mort
-        const headColor  = player.alive ? player.color : "#777777";
+        const trailColor = player.alive ? (player.invincible ? "#FFFFFF" : player.color) : "#777777"; // blanc si invincible
+        const headColor  = player.alive ? (player.invincible ? "#FFFFFF" : player.color) : "#777777";
 
         // 1) Trace
         ctx.fillStyle = trailColor;
@@ -56,13 +56,29 @@ export default class Renderer {
     /**
      * Dessine l'état complet du jeu.
      * @param {Object} game - Instance du modèle Game
+     * @param {Object|null} bonus - Position du bonus actuel {x, y}
      */
-    draw(game) {
+    draw(game, bonus = null) {
         this.clear();  // Effacer l'ancien frame
 
         // Dessiner tous les joueurs
         for (const player of game.players) {
             this.drawPlayer(player);
         }
+
+        // Dessiner le bonus s'il existe
+        if (bonus) {
+            this.drawBonus(bonus);
+        }
+    }
+
+    /**
+     * Dessine le bonus sur le canvas.
+     * @param {Object} bonus - Position du bonus {x, y}
+     */
+    drawBonus(bonus) {
+        const { ctx, cellSize } = this;
+        ctx.fillStyle = "#FFD700"; // Or
+        ctx.fillRect(bonus.x * cellSize, bonus.y * cellSize, cellSize, cellSize);
     }
 }

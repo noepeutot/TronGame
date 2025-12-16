@@ -22,6 +22,7 @@ export default class Player {
         this.kills = 0;             // Nombre de kills du joueur
         this.isLocal = false;       // true si c'est le joueur local
         this.index = 0;             // Index dans la grille de collision
+        this.invincible = false;    // État d'invincibilité
     }
 
     /**

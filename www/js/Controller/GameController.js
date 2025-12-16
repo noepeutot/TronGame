@@ -22,6 +22,7 @@ export default class GameController {
         this.playerName = sessionStorage.getItem('playerName') || 'Joueur';
         this.isRunning = false;
         this.endGameController = endGameController; // Contrôleur de l'écran de fin de jeu
+        this.bonus = null; // État du bonus actuel
     }
 
     /**
@@ -89,7 +90,7 @@ export default class GameController {
      */
     renderLoop() {
         if (!this.isRunning) return;
-        this.renderer.draw(this.game);
+        this.renderer.draw(this.game, this.bonus);
         const localPlayer = this.game.getLocalPlayer();
         if (localPlayer) this.gameView.updateScore(localPlayer.score);
         requestAnimationFrame(() => this.renderLoop());
@@ -103,6 +104,7 @@ export default class GameController {
         switch (msg.type) {
             case "TICK":
                 this.applyServerState(msg.data.players);
+                this.bonus = msg.data.bonus || null;
                 break;
 
             case "GAME_END":
@@ -136,6 +138,7 @@ export default class GameController {
             player.direction = sp.direction;
             player.alive = sp.alive;
             player.score = sp.score;
+            player.invincible = sp.invincible || false;
         }
     }
 }

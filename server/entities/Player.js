@@ -22,6 +22,8 @@ class Player {
         this.kills = 0;
         this.deathTime = null;
         this.winner = false;
+        this.invincible = false;
+        this.invincibilityStart = null;
     }
 
     /**
