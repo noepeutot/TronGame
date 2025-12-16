@@ -27,108 +27,134 @@ const lobbyManager = LobbyManager.getInstance();
 const queueManager = QueueManager.getInstance();
 
 // Démarrage du serveur
-server.listen(9898, () => console.log("[Server] Écoute sur le port 9898"));
+// server.listen(9898, () => console.log("[Server] Écoute sur le port 9898"));
+
+// Démarrage du serveur HTTP sur le port 9898
+// "0.0.0.0" signifie que le serveur écoute sur toutes les interfaces réseau
+// ce qui sert pour le device virtuel de l'Android
+
+server.listen(9898, "0.0.0.0", () => {
+  console.log("[Server] Listening on 0.0.0.0:9898");
+});
 
 // Serveur WebSocket
 const wsServer = new WebSocketServer({ httpServer: server });
 
-wsServer.on('request', function (request) {
-    const connection = request.accept(null, request.origin);
+wsServer.on("request", function (request) {
+  const connection = request.accept(null, request.origin);
 
-    /**
-     * Gère les messages reçus depuis un client.
-     */
-    connection.on('message', async function (message) {
-        try {
-            const data = JSON.parse(message.utf8Data);
+  /**
+   * Gère les messages reçus depuis un client.
+   */
+  connection.on("message", async function (message) {
+    try {
+      const data = JSON.parse(message.utf8Data);
 
-            switch (data.type) {
-                // === AUTHENTIFICATION ===
-                case "REGISTER":
-                    await authManager.handleRegister(connection, data.pseudo, data.password);
-                    break;
+      switch (data.type) {
+        // === AUTHENTIFICATION ===
+        case "REGISTER":
+          await authManager.handleRegister(
+            connection,
+            data.pseudo,
+            data.password
+          );
+          break;
 
-                case "LOGIN":
-                    await authManager.handleLogin(connection, data.pseudo, data.password);
-                    break;
+        case "LOGIN":
+          await authManager.handleLogin(connection, data.pseudo, data.password);
+          break;
 
-                // === CLASSEMENT ===
-                case "LEADERBOARD":
-                    // Récupérer le leaderboard pour le mode demandé (défaut: FOUR_PLAYERS)
-                    connection.sendUTF(JSON.stringify(await getLeaderboard(data.gameMode)));
-                    break;
+        // === CLASSEMENT ===
+        case "LEADERBOARD":
+          // Récupérer le leaderboard pour le mode demandé (défaut: FOUR_PLAYERS)
+          connection.sendUTF(
+            JSON.stringify(await getLeaderboard(data.gameMode))
+          );
+          break;
 
-                // === HISTORIQUE DES PARTIES ===
-                case "PLAYER_HISTORY":
-                    // Récupérer l'historique des parties du joueur
-                    connection.sendUTF(JSON.stringify(await getPlayerHistory(data.pseudo)));
-                    break;
+        // === HISTORIQUE DES PARTIES ===
+        case "PLAYER_HISTORY":
+          // Récupérer l'historique des parties du joueur
+          connection.sendUTF(
+            JSON.stringify(await getPlayerHistory(data.pseudo))
+          );
+          break;
 
-                // === FILE D'ATTENTE ===
-                case "JOIN_QUEUE":
-                    const gameData = queueManager.handleJoinQueue(connection, data.gameMode);
-                    if (gameData) {
-                        gameManager.createGame(gameData.players, gameData.gameMode);
-                    }
-                    break;
+        // === FILE D'ATTENTE ===
+        case "JOIN_QUEUE":
+          const gameData = queueManager.handleJoinQueue(
+            connection,
+            data.gameMode
+          );
+          if (gameData) {
+            gameManager.createGame(gameData.players, gameData.gameMode);
+          }
+          break;
 
-                case "LEAVE_QUEUE":
-                    const pseudoQueue = authManager.getPlayerPseudo(connection);
-                    if (pseudoQueue) queueManager.removePlayer(pseudoQueue);
-                    break;
+        case "LEAVE_QUEUE":
+          const pseudoQueue = authManager.getPlayerPseudo(connection);
+          if (pseudoQueue) queueManager.removePlayer(pseudoQueue);
+          break;
 
-                // === LOBBIES ===
-                case "GET_LOBBIES":
-                    lobbyManager.getLobbies(connection);
-                    break;
+        // === LOBBIES ===
+        case "GET_LOBBIES":
+          lobbyManager.getLobbies(connection);
+          break;
 
-                case "CREATE_LOBBY":
-                    lobbyManager.createLobby(connection);
-                    break;
+        case "CREATE_LOBBY":
+          lobbyManager.createLobby(connection);
+          break;
 
-                case "UPDATE_LOBBY":
-                    lobbyManager.updateLobby(connection, data.lobbyCode, data.maxPlayers, data.isPrivate);
-                    break;
+        case "UPDATE_LOBBY":
+          lobbyManager.updateLobby(
+            connection,
+            data.lobbyCode,
+            data.maxPlayers,
+            data.isPrivate
+          );
+          break;
 
-                case "JOIN_LOBBY":
-                    lobbyManager.joinLobby(connection, data.lobbyCode, data.codeEntered);
-                    break;
+        case "JOIN_LOBBY":
+          lobbyManager.joinLobby(connection, data.lobbyCode, data.codeEntered);
+          break;
 
-                case "LEAVE_LOBBY":
-                    lobbyManager.leaveLobby(connection);
-                    break;
+        case "LEAVE_LOBBY":
+          lobbyManager.leaveLobby(connection);
+          break;
 
-                case "KICK_PLAYER":
-                    lobbyManager.kickPlayer(connection, data.lobbyCode, data.pseudo);
-                    break;
+        case "KICK_PLAYER":
+          lobbyManager.kickPlayer(connection, data.lobbyCode, data.pseudo);
+          break;
 
-                case "START_LOBBY_GAME":
-                    lobbyManager.startGame(connection, data.lobbyCode);
-                    break;
+        case "START_LOBBY_GAME":
+          lobbyManager.startGame(connection, data.lobbyCode);
+          break;
 
-                // === JEU ===
-                case "CHANGE_DIRECTION":
-                    gameManager.handleChangeDirection(connection, data.direction);
-                    break;
-            }
-        } catch (error) {
-            console.error('[Server] Erreur:', error);
-            connection.sendUTF(JSON.stringify({
-                type: "ERROR",
-                data: { message: "Erreur serveur" }
-            }));
-        }
-    });
+        // === JEU ===
+        case "CHANGE_DIRECTION":
+          gameManager.handleChangeDirection(connection, data.direction);
+          break;
+      }
+    } catch (error) {
+      console.error("[Server] Erreur:", error);
+      connection.sendUTF(
+        JSON.stringify({
+          type: "ERROR",
+          data: { message: "Erreur serveur" },
+        })
+      );
+    }
+  });
 
-    /**
-     * Gère la déconnexion d'un client.
-     */
-    connection.on('close', function () {
-        const pseudo = authManager.handleDisconnect(connection);
-        if (pseudo) {
-            queueManager.removePlayer(pseudo);
-            gameManager.handlePlayerDisconnect(pseudo);
-            lobbyManager.handleDisconnect(pseudo);
-        }
-    });
+  /**
+   * Gère la déconnexion d'un client.
+   */
+  connection.on("close", function () {
+    const pseudo = authManager.handleDisconnect(connection);
+    if (pseudo) {
+      queueManager.removePlayer(pseudo);
+      gameManager.handlePlayerDisconnect(pseudo);
+      lobbyManager.handleDisconnect(pseudo);
+    }
+  });
 });
