@@ -6,7 +6,8 @@ const mongoose = require("mongoose");
  */
 const soloStatsSchema = new mongoose.Schema({
   games_played: { type: Number, default: 0 },  // Parties jouées en solo
-  score_total: { type: Number, default: 0 }    // Score cumulé en solo
+  score_total: { type: Number, default: 0 },   // Score cumulé en solo
+  score_max: { type: Number, default: 0 }      // Meilleur score en solo
 }, { _id: false });
 
 /**
@@ -16,7 +17,8 @@ const soloStatsSchema = new mongoose.Schema({
 const multiStatsSchema = new mongoose.Schema({
   games_played: { type: Number, default: 0 },  // Parties jouées dans ce mode
   games_won: { type: Number, default: 0 },     // Parties gagnées dans ce mode
-  score_total: { type: Number, default: 0 }    // Score cumulé dans ce mode
+  score_total: { type: Number, default: 0 },   // Score cumulé dans ce mode
+  score_max: { type: Number, default: 0 }      // Meilleur score dans ce mode
 }, { _id: false });
 
 /**

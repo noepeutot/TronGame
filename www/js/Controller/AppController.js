@@ -80,7 +80,7 @@ export default class AppController {
      * Configure la connexion WebSocket au serveur.
      */
     setupWebSocket() {
-        this.ws = new WebSocket("ws://localhost:9898");
+        this.ws = new WebSocket("ws://localhost:8080");
 
         this.ws.onopen = () => console.log("[WS] Connecté au serveur");
         this.ws.onmessage = (e) => {

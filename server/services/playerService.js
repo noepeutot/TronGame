@@ -89,9 +89,9 @@ async function getLeaderboard(gameMode = "FOUR_PLAYERS") {
   let players = await Player.find({}, { pseudo: 1, stats: 1, _id: 0 })
     .sort({ [`${statsPath}.score_total`]: -1 });
 
-  // Formater les données (rang, winrate) pour le mode spécifique
+  // Formater les données (rang, winrate, scoreMax) pour le mode spécifique
   players = players.map((player, index) => {
-    const modeStats = player.stats?.[gameMode] || { games_played: 0, games_won: 0, score_total: 0 };
+    const modeStats = player.stats?.[gameMode] || { games_played: 0, games_won: 0, score_total: 0, score_max: 0 };
     const played = modeStats.games_played || 0;
     const won = modeStats.games_won || 0;
     // En mode SOLO, pas de winrate (pas de concept de victoire)
@@ -101,6 +101,7 @@ async function getLeaderboard(gameMode = "FOUR_PLAYERS") {
       rank: index + 1,
       pseudo: player.pseudo,
       score: modeStats.score_total || 0,
+      scoreMax: modeStats.score_max || 0,
       winrate
     };
   });
@@ -127,7 +128,7 @@ async function getPlayerRank(pseudo, gameMode = "FOUR_PLAYERS") {
     .sort({ [`${statsPath}.score_total`]: -1 });
 
   players = players.map((player, index) => {
-    const modeStats = player.stats?.[gameMode] || { games_played: 0, games_won: 0, score_total: 0 };
+    const modeStats = player.stats?.[gameMode] || { games_played: 0, games_won: 0, score_total: 0, score_max: 0 };
     const played = modeStats.games_played || 0;
     const won = modeStats.games_won || 0;
     // En mode SOLO, pas de winrate (pas de concept de victoire)
@@ -137,6 +138,7 @@ async function getPlayerRank(pseudo, gameMode = "FOUR_PLAYERS") {
       rank: index + 1,
       pseudo: player.pseudo,
       score: modeStats.score_total || 0,
+      scoreMax: modeStats.score_max || 0,
       winrate
     };
   });

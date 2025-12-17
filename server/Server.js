@@ -23,7 +23,7 @@ connectDB();
 const server = http.createServer();
 
 // Démarrage du serveur
-server.listen(9898, () => console.log("[Server] Écoute sur le port 9898"));
+server.listen(8080, "0.0.0.0", () => console.log("[Server] Écoute sur le port 8080"));
 
 // Serveur WebSocket
 const wsServer = new WebSocketServer({ httpServer: server });

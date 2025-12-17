@@ -13,7 +13,7 @@ export default class LeaderboardView {
         this.playerRankTable = this.playerRankBody?.closest('table');
         this.classementTable = this.classementBody?.closest('table');
         this.currentMode = null;
-        
+
         // Onglets et sections
         this.tabClassement = document.getElementById('tabClassement');
         this.tabHistorique = document.getElementById('tabHistorique');
@@ -108,6 +108,7 @@ export default class LeaderboardView {
                     <th>Rang</th>
                     <th>Joueur</th>
                     <th>Score cumulé</th>
+                    <th>Score max</th>
                     ${isSolo ? '' : '<th>% de victoires</th>'}
                 `;
             }
@@ -115,10 +116,11 @@ export default class LeaderboardView {
 
         this.playerRankBody.innerHTML = player ? `
             <tr>
-                <td>${player.rank}</td>
-                <td>${player.pseudo}</td>
-                <td>${player.score}</td>
-                ${isSolo ? '' : `<td>${player.winrate === '-' ? '-' : player.winrate + '%'}</td>`}
+                <td data-label="Rang">${player.rank}</td>
+                <td data-label="Joueur">${player.pseudo}</td>
+                <td data-label="Score">${player.score}</td>
+                <td data-label="Max">${player.scoreMax}</td>
+                ${isSolo ? '' : `<td data-label="Victoires">${player.winrate === '-' ? '-' : player.winrate + '%'}</td>`}
             </tr>
         ` : `<tr><td colspan="${colspan}">Non classé</td></tr>`;
     }
@@ -140,6 +142,7 @@ export default class LeaderboardView {
                     <th>Rang</th>
                     <th>Joueur</th>
                     <th>Score cumulé</th>
+                    <th>Score max</th>
                     ${isSolo ? '' : '<th>% de victoires</th>'}
                 `;
             }
@@ -149,10 +152,11 @@ export default class LeaderboardView {
         players.forEach(p => {
             this.classementBody.innerHTML += `
                 <tr>
-                    <td>${p.rank}</td>
-                    <td>${p.pseudo}</td>
-                    <td>${p.score}</td>
-                    ${isSolo ? '' : `<td>${p.winrate === '-' ? '-' : p.winrate + '%'}</td>`}
+                    <td data-label="Rang">${p.rank}</td>
+                    <td data-label="Joueur">${p.pseudo}</td>
+                    <td data-label="Score">${p.score}</td>
+                    <td data-label="Max">${p.scoreMax}</td>
+                    ${isSolo ? '' : `<td data-label="Victoires">${p.winrate === '-' ? '-' : p.winrate + '%'}</td>`}
                 </tr>`;
         });
     }
@@ -196,7 +200,7 @@ export default class LeaderboardView {
         if (!this.tabClassement || !this.tabHistorique) return;
 
         const tabs = [this.tabClassement, this.tabHistorique];
-        
+
         tabs.forEach(btn => {
             btn.addEventListener('click', () => {
                 // Retirer la classe active de tous les onglets
@@ -232,14 +236,14 @@ export default class LeaderboardView {
      */
     displayHistory(history, gameMode = 'FOUR_PLAYERS') {
         this.historyBody.innerHTML = '';
-        
+
         // Déterminer le nombre maximum de joueurs selon le mode
         const maxPlayers = gameMode === 'SOLO' ? 1 : gameMode === 'TWO_PLAYERS' ? 2 : 4;
-        
+
         // Mettre à jour les en-têtes du tableau
         if (this.historyTableHeader) {
             let headers = '<th class="rotated-header"><div>Date</div></th>';
-            
+
             if (gameMode === 'SOLO') {
                 headers += '<th class="rotated-header"><div>Score</div></th>';
             } else {
@@ -248,10 +252,10 @@ export default class LeaderboardView {
                 }
                 headers += '<th class="rotated-header"><div>Gagnant</div></th>';
             }
-            
+
             this.historyTableHeader.innerHTML = headers;
         }
-        
+
         if (!history || history.length === 0) {
             const colspan = gameMode === 'SOLO' ? 2 : (maxPlayers * 2 + 2);
             this.historyBody.innerHTML = `<tr><td colspan="${colspan}" style="text-align: center;">Aucune partie jouée</td></tr>`;
@@ -267,11 +271,11 @@ export default class LeaderboardView {
                 minute: '2-digit'
             });
 
-            let row = `<td>${date}</td>`;
+            let row = `<td data-label="Date">${date}</td>`;
 
             if (game.gameMode === 'SOLO') {
                 // Mode SOLO : afficher juste le score
-                row += `<td>${game.score}</td>`;
+                row += `<td data-label="Score">${game.score}</td>`;
             } else {
                 // Mode MULTI : afficher chaque joueur dans sa colonne
                 let winner = null;
@@ -279,16 +283,16 @@ export default class LeaderboardView {
                     if (i < game.players.length) {
                         const player = game.players[i];
                         if (player.winner) winner = player.pseudo;
-                        row += `<td>${player.pseudo}</td><td>${player.score}</td>`;
+                        row += `<td data-label="Joueur ${i + 1}">${player.pseudo}</td><td data-label="Score ${i + 1}">${player.score}</td>`;
                     } else {
                         // Cellules vides pour les parties avec moins de joueurs
-                        row += `<td>-</td><td>-</td>`;
+                        row += `<td data-label="Joueur ${i + 1}">-</td><td data-label="Score ${i + 1}">-</td>`;
                     }
                 }
                 // Ajouter la colonne gagnant
-                row += `<td>${winner || '-'}</td>`;
+                row += `<td data-label="Gagnant">${winner || '-'}</td>`;
             }
-            
+
             this.historyBody.innerHTML += `<tr>${row}</tr>`;
         });
     }

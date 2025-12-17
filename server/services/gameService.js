@@ -32,6 +32,10 @@ async function addGame(playersData, gameMode) {
     if (player.stats && player.stats[gameMode]) {
       player.stats[gameMode].games_played += 1;
       player.stats[gameMode].score_total += p.score;
+      // Mettre à jour le score max si nécessaire
+      if (p.score > (player.stats[gameMode].score_max || 0)) {
+        player.stats[gameMode].score_max = p.score;
+      }
       // En mode SOLO, il n'y a pas de concept de victoire
       if (p.winner && gameMode !== 'SOLO') player.stats[gameMode].games_won += 1;
     }
