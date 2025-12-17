@@ -304,30 +304,46 @@
         <main class="app-container content-container">
             <h2 class="title">Fin de la partie</h2>
 
-            <!-- MULTI  : affichage du pseudo du vainqueur et classement -->
-            <h3 id="winner-title" class="subtitle">Vainqueur : <span id="winner-name"></span></h3>
-
+            <!-- Résultats multijoueur -->
             <article id="end-ranking-wrapper">
-                <h3 class="title mb-md">Classement</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Rang</th>
-                            <th>Pseudo</th>
-                            <th>Score</th>
-                            <th>Kill(s)</th>
-                        </tr>
-                    </thead>
-                    <tbody id="end-ranking-body"></tbody>
-                </table>
+                <h3 id="winner-title" class="subtitle">Vainqueur : <span id="winner-name"></span></h3>
+                
+                <h3 class="title">Classement</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rang</th>
+                                <th>Pseudo</th>
+                                <th>Score</th>
+                                <th>Kill(s)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="end-ranking-body"></tbody>
+                    </table>
+                </div>
             </article>
 
-            <!-- SOLO : juste le score de la personne -->
+            <!-- Résultat solo -->
             <h3 id="solo-score" class="subtitle hidden"></h3>
-            <div class="btn-group">
-                <button id="btn-replay" class="btn-secondary">Rejouer</button>
-                <button id="btn-menu" class="btn-secondary">Retour au menu</button>
-            </div>
+            
+            <!-- Rematch -->
+            <article id="rematch-section" class="mt-lg">
+                <!-- Timer rematch -->
+                <p id="rematch-timer" class="rematch-timer hidden"></p>
+
+                <!-- Boutons -->
+                <nav class="btn-group">
+                    <button id="btn-replay" class="btn-secondary">Rejouer</button>
+                    <button id="btn-menu" class="btn-secondary">Retour au menu</button>
+                </nav>
+
+                <!-- Boxes des joueurs -->
+                <div id="rematch-players" class="rematch-players hidden"></div>
+                
+                <!-- Message d'info rematch -->
+                <p id="rematch-info" class="rematch-info hidden"></p>
+            </article>
         </main>
     </section>
 

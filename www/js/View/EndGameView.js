@@ -12,6 +12,14 @@ export default class EndGameView {
         this.soloScore = document.getElementById("solo-score");
         this.btnReplay = document.getElementById("btn-replay");
         this.btnMenu = document.getElementById("btn-menu");
+
+        // Éléments de rematch
+        this.rematchTimer = document.getElementById("rematch-timer");
+        this.rematchPlayers = document.getElementById("rematch-players");
+        this.rematchInfo = document.getElementById("rematch-info");
+
+        this.timerInterval = null;
+        this.playersData = []; // Stockage des joueurs pour mise à jour
     }
 
     /**
@@ -56,19 +64,25 @@ export default class EndGameView {
         this.winnerTitle.classList.remove("hidden");
         this.rankingWrapper.classList.remove("hidden");
 
-        // Afficher le gagnant
+        // Afficher le gagnant avec sa couleur
         const winner = data.ranking.find(p => p.winner);
-        this.winnerName.textContent = winner ? winner.pseudo : "Aucun";
+        if (winner) {
+            this.winnerName.textContent = winner.pseudo;
+            this.winnerName.style.color = winner.color;
+        } else {
+            this.winnerName.textContent = "Aucun";
+            this.winnerName.style.color = "";
+        }
 
-        // Afficher le classement
+        // Afficher le classement avec les couleurs
         this.rankingBody.innerHTML = "";
         data.ranking.forEach(p => {
             const tr = document.createElement("tr");
             tr.innerHTML = `
-                <td>${p.rank}</td>
-                <td>${p.pseudo}</td>
-                <td>${p.score}</td>
-                <td>${p.kills}</td>
+                <td data-label="Rang">${p.rank}</td>
+                <td data-label="Pseudo" style="color: ${p.color}; font-weight: bold;">${p.pseudo}</td>
+                <td data-label="Score">${p.score}</td>
+                <td data-label="Kill(s)">${p.kills}</td>
             `;
             this.rankingBody.appendChild(tr);
         });
@@ -88,5 +102,116 @@ export default class EndGameView {
      */
     onMenuClick(callback) {
         this.btnMenu.addEventListener("click", callback);
+    }
+
+    /**
+     * Démarre et affiche le timer de rematch.
+     * @param {number} endTime - Timestamp de fin du rematch
+     */
+    showRematchTimer(endTime) {
+        this.rematchTimer.classList.remove("hidden");
+
+        // Arrêter l'ancien timer s'il existe
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+        }
+
+        // Mettre à jour le timer toutes les 100ms
+        this.timerInterval = setInterval(() => {
+            const remaining = Math.max(0, endTime - Date.now());
+            const seconds = Math.ceil(remaining / 1000);
+
+            if (remaining > 0) {
+                this.rematchTimer.textContent = `⏱ ${seconds}s`;
+            } else {
+                // Temps écoulé : cacher timer et boxes
+                clearInterval(this.timerInterval);
+                this.timerInterval = null;
+                this.hideRematchStatus();
+            }
+        }, 100);
+    }
+
+    /**
+     * Affiche le message d'attente du rematch.
+     */
+    showRematchWaiting() {
+        this.rematchInfo.classList.remove("hidden");
+        this.rematchInfo.textContent = "En attente...";
+    }
+
+    /**
+     * Met à jour les boxes des joueurs.
+     * @param {number} ready - Nombre de joueurs prêts
+     * @param {number} total - Nombre total de joueurs
+     * @param {Array} players - Liste des joueurs [{pseudo, ready, left}]
+     */
+    updateRematchStatus(ready, total, players) {
+        this.rematchPlayers.classList.remove("hidden");
+        this.playersData = players;
+
+        // Générer les boxes : vide si en attente, ✓ si accepté, ✗ si quitté
+        this.rematchPlayers.innerHTML = players.map(p => {
+            let icon = ""; // Pas encore répondu = vide
+            let statusClass = "waiting";
+
+            if (p.ready) {
+                icon = "✓";
+                statusClass = "ready";
+            } else if (p.left) {
+                icon = "✗";
+                statusClass = "left";
+            }
+
+            return `<div class="rematch-box ${statusClass}" title="${p.pseudo}">
+                <span class="rematch-icon">${icon}</span>
+                <span class="rematch-pseudo">${p.pseudo}</span>
+            </div>`;
+        }).join('');
+    }
+
+    /**
+     * Affiche le message de rematch annulé.
+     */
+    showRematchCancelled() {
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+        this.rematchTimer.classList.add("hidden");
+        this.rematchInfo.classList.remove("hidden");
+        this.rematchInfo.textContent = "Rematch incomplet. Placement en file d'attente...";
+    }
+
+    /**
+     * Affiche une erreur de rematch.
+     * @param {string} message - Message d'erreur
+     */
+    showRematchError(message) {
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+        this.rematchTimer.classList.add("hidden");
+        this.rematchInfo.classList.remove("hidden");
+        this.rematchInfo.textContent = message;
+        this.rematchInfo.classList.add("error");
+    }
+
+    /**
+     * Cache tous les éléments de rematch.
+     */
+    hideRematchStatus() {
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+        this.rematchTimer.classList.add("hidden");
+        this.rematchTimer.textContent = "";
+        this.rematchPlayers.classList.add("hidden");
+        this.rematchPlayers.innerHTML = "";
+        this.rematchInfo.classList.add("hidden");
+        this.rematchInfo.textContent = "";
+        this.rematchInfo.classList.remove("error");
     }
 }

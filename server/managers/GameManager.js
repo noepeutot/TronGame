@@ -1,7 +1,6 @@
 const Game = require("../entities/Game.js");
 const AuthManager = require("./AuthManager.js");
-
-const authManager = AuthManager.getInstance();
+const RematchManager = require("./RematchManager.js");
 
 /**
  * Gestionnaire des parties de jeu.
@@ -26,6 +25,31 @@ class GameManager {
       GameManager.instance = new GameManager();
     }
     return GameManager.instance;
+  }
+
+  /**
+   * Récupère l'instance d'AuthManager.
+   * @returns {AuthManager} Instance singleton
+   */
+  get authManager() {
+    return AuthManager.getInstance();
+  }
+
+  /**
+   * Récupère l'instance de RematchManager.
+   * @returns {RematchManager} Instance singleton
+   */
+  get rematchManager() {
+    return RematchManager.getInstance();
+  }
+
+  /**
+   * Récupère l'instance de QueueManager (lazy require pour éviter la dépendance circulaire).
+   * @returns {QueueManager} Instance singleton
+   */
+  get queueManager() {
+    const QueueManager = require("./QueueManager.js");
+    return QueueManager.getInstance();
   }
 
   /**
@@ -68,6 +92,7 @@ class GameManager {
     const message = {
       type: "GAME_STARTING",
       data: {
+        gameId: game.gameId,
         startTime,
         gridSize: game.gridSize,
         tickRate: game.tickRate,
@@ -111,7 +136,7 @@ class GameManager {
    * @param {string} direction - Direction demandée
    */
   handleChangeDirection(connection, direction) {
-    const pseudo = authManager.getPlayerPseudo(connection);
+    const pseudo = this.authManager.getPlayerPseudo(connection);
 
     if (!pseudo) {
       connection.sendUTF(JSON.stringify({
@@ -152,6 +177,89 @@ class GameManager {
       if (game) game.handlePlayerDisconnect(pseudo);
       this.playerToGame.delete(pseudo);
     }
+
+    // Retirer le joueur des salles de rematch
+    this.rematchManager.removePlayerFromAll(pseudo);
+  }
+
+  /**
+   * Crée une salle de rematch après la fin d'une partie.
+   * @param {string} gameId - ID de la partie terminée
+   * @param {string} gameMode - Mode de jeu
+   * @param {Array} players - Joueurs [{pseudo, connection}]
+   */
+  createRematchRoom(gameId, gameMode, players) {
+    // Callback appelé à la fin du timeout de 10 secondes
+    const onTimeout = (result) => {
+      if (result.incomplete) {
+        // Rematch incomplet, envoyer les joueurs prêts en queue
+        console.log(`[GameManager] Rematch incomplet, envoi de ${result.players.length} joueurs en queue ${result.gameMode}`);
+
+        if (this.queueManager) {
+          result.players.forEach(player => {
+            this.queueManager.addPlayerToQueue(player.pseudo, player.connection, result.gameMode);
+          });
+
+          // Vérifier si on peut créer une partie avec la queue
+          const gameData = this.queueManager.checkAndCreateGame(result.gameMode);
+          if (gameData) {
+            this.createGame(gameData.players, gameData.gameMode);
+          }
+        } else {
+          console.error('[GameManager] QueueManager non défini pour le rematch incomplet');
+        }
+      } else {
+        // Rematch complet, créer la partie
+        console.log(`[GameManager] Rematch complet, création de la partie ${result.gameMode}`);
+        this.createGame(result.players, result.gameMode);
+      }
+    };
+
+    this.rematchManager.createRematchRoom(gameId, gameMode, players, onTimeout);
+  }
+
+  /**
+   * Traite une demande de rematch.
+   * @param {string} pseudo - Pseudo du joueur
+   * @param {string} gameId - ID de la partie
+   * @param {Object} connection - Connexion WebSocket
+   * @param {string} gameMode - Mode de jeu pour la queue si expiré
+   * @returns {Object|null} Données de partie si tous prêts, null sinon
+   */
+  handleRematchRequest(pseudo, gameId, connection, gameMode) {
+    const result = this.rematchManager.handleRematchRequest(pseudo, gameId, connection);
+
+    // Si le timeout est expiré, envoyer directement en queue
+    if (result && result.type === "REMATCH_EXPIRED") {
+      console.log(`[GameManager] Rematch expiré pour ${pseudo}, envoi en queue ${gameMode}`);
+      this.queueManager.addPlayerToQueue(pseudo, connection, gameMode);
+      connection.sendUTF(JSON.stringify({ type: "JOIN_QUEUE_SUCCESS" }));
+
+      // Vérifier si on peut créer une partie avec la queue
+      const queueResult = this.queueManager.checkAndCreateGame(gameMode);
+      if (queueResult) {
+        this.createGame(queueResult.players, queueResult.gameMode);
+      }
+      return null;
+    }
+
+    // Si c'est une erreur, l'envoyer au joueur
+    if (result && result.type === "REMATCH_ERROR") {
+      connection.sendUTF(JSON.stringify(result));
+      return null;
+    }
+
+    // Si result contient players, tous les joueurs sont prêts
+    return result;
+  }
+
+  /**
+   * Annule la participation d'un joueur au rematch (retour menu).
+   * @param {string} pseudo - Pseudo du joueur
+   * @param {string} gameId - ID de la partie
+   */
+  handleCancelRematch(pseudo, gameId) {
+    this.rematchManager.cancelRematch(gameId, pseudo);
   }
 
   /**
@@ -166,28 +274,6 @@ class GameManager {
       this.games.delete(gameId);
       console.log(`[GameManager] Partie ${gameId} nettoyée`);
     }
-  }
-
-  /**
-   * Récupère les données d'une partie pour sauvegarde en BD.
-   * Inclut le gameMode pour les statistiques par mode.
-   * @param {string} gameId - ID de la partie
-   * @returns {Object|null} Données pour MongoDB {players, duration, gameMode}
-   */
-  getGameDataForDB(gameId) {
-    const game = this.games.get(gameId);
-    if (!game || game.state !== "FINISHED") return null;
-
-    const sortedPlayers = [...game.players].sort((a, b) => b.score - a.score);
-    return {
-      gameMode: game.gameMode,
-      players: sortedPlayers.map(p => ({
-        pseudo: p.pseudo,
-        score: p.score,
-        winner: p.winner || false
-      })),
-      duration: Math.floor((game.endTime - game.startTime) / 1000)
-    };
   }
 
   /**

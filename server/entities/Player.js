@@ -125,6 +125,7 @@ class Player {
         return {
             rank,
             pseudo: this.pseudo,
+            color: this.color,
             score: this.score,
             kills: this.kills,
             winner: this.winner

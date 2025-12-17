@@ -96,23 +96,23 @@ export default class GameController {
     }
 
     /**
-     * Traite un message reçu du serveur.
+     * Traite un message de tick reçu du serveur.
      * @param {Object} msg - Message du serveur {type, data}
      */
-    handleServerMessage(msg) {
-        switch (msg.type) {
-            case "TICK":
-                this.applyServerState(msg.data.players, msg.data.events || []);
-                break;
+    handleTick(msg) {
+        this.applyServerState(msg.data.players, msg.data.events || []);
+    }
 
-            case "GAME_END":
-                this.stop();
-                // Cacher la vue de jeu avant d'afficher l'écran de fin
-                this.gameView.hide();
-                // Afficher le gagnant et le classement
-                this.endGameController.show(msg.data);
-                break;
-        }
+    /**
+     * Traite un message de fin de jeu reçu du serveur.
+     * @param {Object} msg - Message du serveur {type, data}
+     */
+    handleGameEnd(msg) {
+        this.stop();
+        // Cacher la vue de jeu avant d'afficher l'écran de fin
+        this.gameView.hide();
+        // Afficher le gagnant et le classement
+        this.endGameController.show(msg.data);
     }
 
     /**

@@ -1,6 +1,5 @@
 const Player = require("./Player.js");
 const { addGame } = require("../services/gameService.js");
-const GameManager = require("../managers/GameManager.js");
 
 /**
  * Représente une partie de Tron côté serveur.
@@ -23,7 +22,7 @@ class Game {
     this.startTime = null;      // Timestamp de début
     this.endTime = null;        // Timestamp de fin
     this.tickInterval = null;   // Intervalle de la boucle de jeu
-    this.tickRate = 300;        // Intervalle entre ticks (ms)
+    this.tickRate = 80;        // Intervalle entre ticks (ms)
 
     // Créer les joueurs avec positions et directions de départ
     this.players = playersData.map((data, index) => new Player(
@@ -45,6 +44,15 @@ class Game {
     this.players.forEach(p => {
       this.grid[p.position.y][p.position.x] = p.index + 1;
     });
+  }
+
+  /**
+   * Retourne l'instance de GameManager (lazy require pour éviter la dépendance circulaire).
+   * @returns {GameManager} Instance singleton
+   */
+  get gameManager() {
+    const GameManager = require("../managers/GameManager.js");
+    return GameManager.getInstance();
   }
 
   /**
@@ -269,8 +277,17 @@ class Game {
     console.log(`[Game ${this.gameId}] Terminée. Gagnant: ${lastSurvivor?.pseudo || 'aucun'}`);
     this.broadcastGameEnd(ranking);
 
-    // Nettoyer la partie via le singleton GameManager
-    GameManager.getInstance().cleanupGame(this.gameId);
+    // Créer une salle de rematch pour les parties multijoueurs
+    if (this.gameMode !== 'SOLO') {
+      this.gameManager.createRematchRoom(
+        this.gameId,
+        this.gameMode,
+        this.players.map(p => ({ pseudo: p.pseudo, connection: p.connection }))
+      );
+    }
+
+    // Nettoyer la partie
+    this.gameManager.cleanupGame(this.gameId);
 
     // Sauvegarder la partie en base de données
     try {
@@ -325,6 +342,8 @@ class Game {
     this.broadcast({
       type: "GAME_END",
       data: {
+        gameId: this.gameId,
+        gameMode: this.gameMode,
         duration: Math.floor((this.endTime - this.startTime) / 1000),
         ranking: ranking.map((p, i) => p.toRankingData(i + 1))
       }

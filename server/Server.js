@@ -11,20 +11,16 @@ const { getLeaderboard } = require("./services/playerService.js");
 const { getPlayerHistory } = require("./services/gameService.js");
 
 // Gestionnaires (singletons)
-const AuthManager = require("./managers/AuthManager.js");
-const QueueManager = require("./managers/QueueManager.js");
-const GameManager = require("./managers/GameManager.js");
-const LobbyManager = require("./managers/LobbyManager.js");
+const authManager = require("./managers/AuthManager.js").getInstance();
+const queueManager = require("./managers/QueueManager.js").getInstance();
+const gameManager = require("./managers/GameManager.js").getInstance();
+const lobbyManager = require("./managers/LobbyManager.js").getInstance();
 
 // Connexion à MongoDB
 connectDB();
 
 // Création du serveur HTTP
 const server = http.createServer();
-const authManager = AuthManager.getInstance();
-const gameManager = GameManager.getInstance();
-const lobbyManager = LobbyManager.getInstance();
-const queueManager = QueueManager.getInstance();
 
 // Démarrage du serveur
 server.listen(9898, () => console.log("[Server] Écoute sur le port 9898"));
@@ -104,6 +100,24 @@ wsServer.on('request', function (request) {
 
                 case "START_LOBBY_GAME":
                     lobbyManager.startGame(connection, data.lobbyCode);
+                    break;
+
+                // === REMATCH ===
+                case "REQUEST_REMATCH":
+                    const pseudoRematch = authManager.getPlayerPseudo(connection);
+                    if (pseudoRematch) {
+                        const rematchData = gameManager.handleRematchRequest(pseudoRematch, data.gameId, connection, data.gameMode);
+                        if (rematchData) {
+                            gameManager.createGame(rematchData.players, rematchData.gameMode);
+                        }
+                    }
+                    break;
+
+                case "CANCEL_REMATCH":
+                    const pseudoCancel = authManager.getPlayerPseudo(connection);
+                    if (pseudoCancel) {
+                        gameManager.handleCancelRematch(pseudoCancel, data.gameId);
+                    }
                     break;
 
                 // === JEU ===

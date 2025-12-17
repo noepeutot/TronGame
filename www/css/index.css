@@ -937,6 +937,19 @@ canvas {
         width: 100%;
     }
 
+    /* Le tableau reste en format normal sur tablette */
+    table {
+        font-size: 0.95em;
+    }
+
+    table th,
+    table td {
+        padding: 10px 8px;
+    }
+}
+
+/* Mode carte uniquement pour les petits écrans */
+@media (max-width: 560px) {
     table thead {
         display: none;
     }
@@ -956,12 +969,28 @@ canvas {
         font-size: 1rem;
         padding: 6px 0;
         border-bottom: none;
+        text-align: right;
     }
 
     table td::before {
         content: attr(data-label);
         font-weight: bold;
         color: var(--color-primary);
+        min-width: 100px;
+    }
+
+    /* Style spécifique pour le tableau de fin */
+    #end-ranking-body tr {
+        position: relative;
+        padding-left: 15px;
+    }
+
+    #end-ranking-body td:first-child::before {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        font-size: 1.2em;
+        content: "#" attr(data-label);
     }
 }
 
@@ -974,11 +1003,55 @@ canvas {
     .register-container {
         padding: 25px 20px;
     }
+
+    .content-container {
+        padding: 20px 10px;
+    }
+
+    .title {
+        font-size: 1.5em;
+    }
+
+    .subtitle {
+        font-size: 1.2em;
+    }
+
+    #end-ranking-wrapper {
+        max-width: 100%;
+    }
+
+    .rematch-status {
+        margin: 15px 0;
+        padding: 10px;
+    }
+
+    .rematch-timer {
+        font-size: 18px;
+    }
+
+    .rematch-info {
+        font-size: 14px;
+    }
+
+    .rematch-player {
+        padding: 6px 10px;
+        font-size: 0.9em;
+    }
 }
 
 /* ============================================================
    END SCREEN
    ============================================================ */
+#end-ranking-wrapper {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+#end-ranking-wrapper .table-wrapper {
+    margin-top: 15px;
+}
+
 #end-screen {
     position: absolute;
     top: 0; left: 0;
@@ -1020,4 +1093,76 @@ canvas {
     border: 1px solid var(--color-primary);
     background: rgba(0,255,255,0.1);
     border-radius: var(--border-radius-sm);
+}
+
+/* REMATCH STATUS */
+/* Timer rematch */
+.rematch-timer {
+    font-size: 1.5em;
+    font-weight: bold;
+    color: var(--color-primary);
+    margin-bottom: var(--spacing-md);
+    text-align: center;
+}
+
+/* Boxes des joueurs */
+.rematch-players {
+    display: flex;
+    justify-content: center;
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-lg);
+    flex-wrap: wrap;
+}
+
+.rematch-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.rematch-icon {
+    font-size: 1.2em;
+    width: 35px;
+    height: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.rematch-box.waiting .rematch-icon {
+    color: rgba(0, 255, 255, 0.5);
+    border-color: rgba(0, 255, 255, 0.3);
+}
+
+.rematch-box.ready .rematch-icon {
+    color: #00ff00;
+    border-color: #00ff00;
+    background: rgba(0, 255, 0, 0.1);
+}
+
+.rematch-box.left .rematch-icon {
+    color: #ff4444;
+    border-color: #ff4444;
+    background: rgba(255, 68, 68, 0.1);
+}
+
+.rematch-pseudo {
+    font-size: 0.75em;
+    color: rgba(0, 255, 255, 0.7);
+}
+
+/* Message d'info rematch */
+.rematch-info {
+    font-size: 0.95em;
+    color: var(--color-text);
+    text-align: center;
+    margin-top: var(--spacing-md);
+}
+
+.rematch-info.error {
+    color: #ff6b6b;
 }
