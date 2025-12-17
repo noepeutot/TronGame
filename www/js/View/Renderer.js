@@ -22,14 +22,25 @@ export default class Renderer {
     }
 
     /**
+     * Génère une couleur arc-en-ciel animée basée sur le temps.
+     * @returns {string} Couleur HSL
+     */
+    getRainbowColor() {
+        const hue = (Date.now() / 5) % 360; // Cycle complet toutes les ~2 secondes
+        return `hsl(${hue}, 100%, 50%)`;
+    }
+
+    /**
      * Dessine un joueur : sa trace complète + sa position actuelle (tête).
      * @param {Object} player - Joueur à dessiner
      */
     drawPlayer(player) {
         const { ctx, cellSize } = this;
 
-        const trailColor = player.alive ? player.color : "#777777"; // gris si mort
-        const headColor = player.alive ? player.color : "#777777";
+        // Rainbow si invincible, gris si mort, couleur normale sinon
+        const rainbow = this.getRainbowColor();
+        const trailColor = player.alive ? (player.invincible ? rainbow : player.color) : "#777777";
+        const headColor = player.alive ? (player.invincible ? rainbow : player.color) : "#777777";
 
         // 1) Trace
         ctx.fillStyle = trailColor;
@@ -109,9 +120,15 @@ export default class Renderer {
     /**
      * Dessine l'état complet du jeu.
      * @param {Object} game - Instance du modèle Game
+     * @param {Object|null} bonus - Position du bonus actuel {x, y}
      */
-    draw(game) {
+    draw(game, bonus = null) {
         this.clear();  // Effacer l'ancien frame
+
+        // Dessiner le bonus s'il existe
+        if (bonus) {
+            this.drawBonus(bonus);
+        }
 
         // Dessiner tous les joueurs
         for (const player of game.players) {
@@ -120,5 +137,15 @@ export default class Renderer {
 
         // Dessiner le kill feed
         this.drawKillFeed(game);
+    }
+
+    /**
+     * Dessine le bonus sur le canvas.
+     * @param {Object} bonus - Position du bonus {x, y}
+     */
+    drawBonus(bonus) {
+        const { ctx, cellSize } = this;
+        ctx.fillStyle = this.getRainbowColor(); // Couleur arc-en-ciel
+        ctx.fillRect(bonus.x * cellSize, bonus.y * cellSize, cellSize, cellSize);
     }
 }

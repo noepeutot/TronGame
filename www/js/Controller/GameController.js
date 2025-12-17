@@ -21,7 +21,8 @@ export default class GameController {
         this.playerController = null;
         this.playerName = sessionStorage.getItem('playerName') || 'Joueur';
         this.isRunning = false;
-        this.endGameController = endGameController; // Contrôleur de l'écran de fin de jeu
+        this.endGameController = endGameController;
+        this.bonus = null; // Position du bonus actuel
     }
 
     /**
@@ -89,7 +90,7 @@ export default class GameController {
      */
     renderLoop() {
         if (!this.isRunning) return;
-        this.renderer.draw(this.game);
+        this.renderer.draw(this.game, this.bonus);
         const localPlayer = this.game.getLocalPlayer();
         if (localPlayer) this.gameView.updateScore(localPlayer.score);
         requestAnimationFrame(() => this.renderLoop());
@@ -100,6 +101,7 @@ export default class GameController {
      * @param {Object} msg - Message du serveur {type, data}
      */
     handleTick(msg) {
+        this.bonus = msg.data.bonus || null; // Mettre à jour la position du bonus
         this.applyServerState(msg.data.players, msg.data.events || []);
     }
 
@@ -136,6 +138,7 @@ export default class GameController {
             player.direction = sp.direction;
             player.alive = sp.alive;
             player.score = sp.score;
+            player.invincible = sp.invincible || false; // Synchroniser l'invincibilité
         }
 
         // Ajouter les messages du kill feed

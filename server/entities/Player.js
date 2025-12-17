@@ -22,6 +22,9 @@ class Player {
         this.kills = 0;
         this.deathTime = null;
         this.winner = false;
+        // Système d'invincibilité (bonus)
+        this.invincible = false;
+        this.invincibilityStart = null;
     }
 
     /**

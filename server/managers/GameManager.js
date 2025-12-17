@@ -179,6 +179,7 @@ class GameManager {
     }
 
     // Retirer le joueur des salles de rematch
+    this.rematchManager.cancelRematch(pseudo);
     this.rematchManager.removePlayerFromAll(pseudo);
   }
 

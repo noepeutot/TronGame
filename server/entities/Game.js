@@ -22,7 +22,7 @@ class Game {
     this.startTime = null;      // Timestamp de début
     this.endTime = null;        // Timestamp de fin
     this.tickInterval = null;   // Intervalle de la boucle de jeu
-    this.tickRate = 80;        // Intervalle entre ticks (ms)
+    this.tickRate = 80;         // Intervalle entre ticks (ms)
 
     // Créer les joueurs avec positions et directions de départ
     this.players = playersData.map((data, index) => new Player(
@@ -44,6 +44,11 @@ class Game {
     this.players.forEach(p => {
       this.grid[p.position.y][p.position.x] = p.index + 1;
     });
+
+    // Système de bonus (invincibilité)
+    this.bonus = null;          // {x, y, spawnTime}
+    this.bonusSpawnInterval = 10000; // 10 secondes
+    this.invincibilityDuration = 3000; // 3 secondes
   }
 
   /**
@@ -111,6 +116,13 @@ class Game {
     this.startTime = Date.now();
     console.log(`[Game ${this.gameId}] Partie démarrée`);
 
+    // Programmer le premier bonus après 10 secondes
+    setTimeout(() => {
+      if (this.state === "PLAYING") {
+        this.spawnBonus();
+      }
+    }, this.bonusSpawnInterval);
+
     // Lancer la boucle de jeu au tickRate défini
     this.tickInterval = setInterval(() => this.gameTick(), this.tickRate);
   }
@@ -122,6 +134,9 @@ class Game {
   gameTick() {
     // Déplacer tous les joueurs encore en vie
     this.players.filter(p => p.alive).forEach(p => this.movePlayer(p));
+
+    // Vérifier la collecte du bonus
+    this.checkBonusCollection();
 
     // Mettre à jour les scores
     this.updateScores();
@@ -147,15 +162,23 @@ class Game {
       return this.eliminatePlayer(player, "wall");
     }
 
-    // Collision avec une trace
+    // Collision avec une trace (ignorée si invincible)
     if (this.grid[newPos.y][newPos.x] !== 0) {
-      const killerIndex = this.grid[newPos.y][newPos.x] - 1;
-      return this.eliminatePlayer(player, "trace", killerIndex);
+      if (!player.invincible) {
+        const killerIndex = this.grid[newPos.y][newPos.x] - 1;
+        return this.eliminatePlayer(player, "trace", killerIndex);
+      }
+      // Si invincible, continuer sans collision
     }
 
     // Marquer l'ancienne position et avancer le joueur
     this.grid[oldPos.y][oldPos.x] = player.index + 1;
     player.move(newPos);
+
+    // Vérifier expiration de l'invincibilité
+    if (player.invincible && Date.now() - player.invincibilityStart > this.invincibilityDuration) {
+      player.invincible = false;
+    }
   }
 
   /**
@@ -217,6 +240,50 @@ class Game {
   }
 
   /**
+   * Génère un bonus à une position aléatoire sur la grille.
+   */
+  spawnBonus() {
+    // Générer une position aléatoire qui n'est pas occupée
+    let x, y;
+    do {
+      x = Math.floor(Math.random() * this.gridSize);
+      y = Math.floor(Math.random() * this.gridSize);
+    } while (this.grid[y][x] !== 0);
+
+    this.bonus = { x, y, spawnTime: Date.now() };
+    console.log(`[Game ${this.gameId}] Bonus apparu en (${x}, ${y})`);
+
+    // Programmer le prochain bonus
+    setTimeout(() => {
+      if (this.state === "PLAYING") {
+        this.spawnBonus();
+      }
+    }, this.bonusSpawnInterval);
+  }
+
+  /**
+   * Vérifie si un joueur ramasse le bonus.
+   */
+  checkBonusCollection() {
+    if (!this.bonus) return;
+
+    const collectingPlayer = this.players.find(p =>
+      p.alive && p.position.x === this.bonus.x && p.position.y === this.bonus.y
+    );
+
+    if (collectingPlayer) {
+      // Activer l'invincibilité
+      collectingPlayer.invincible = true;
+      collectingPlayer.invincibilityStart = Date.now();
+
+      console.log(`[Game ${this.gameId}] ${collectingPlayer.pseudo} a ramassé le bonus`);
+
+      // Supprimer le bonus
+      this.bonus = null;
+    }
+  }
+
+  /**
    * Change la direction d'un joueur.
    * @param {string} pseudo - Pseudo du joueur
    * @param {string} newDirection - Nouvelle direction
@@ -245,27 +312,20 @@ class Game {
     this.endTime = Date.now();
     if (this.tickInterval) clearInterval(this.tickInterval);
 
-    // Recalculer les scores finaux pour TOUS les joueurs
-    // Formule : (Temps survie × 10) + (Kills × 100) + (Bonus gagnant × 200)
-    const POINTS_PER_SECOND = 10;
-    const POINTS_PER_KILL = 100;
-    const WINNER_BONUS = 200;
-
     // Déterminer le gagnant : le dernier survivant (seulement en mode multijoueur)
     const lastSurvivor = this.players.find(p => p.alive);
     if (lastSurvivor && this.gameMode !== 'SOLO') {
       lastSurvivor.winner = true;
     }
 
-    // Calculer les scores finaux
+    // Calculer les scores finaux : (Temps survie × 10) + (Kills × 100) + (Bonus gagnant × 200)
     this.players.forEach(p => {
       const survivalEnd = p.alive ? this.endTime : (p.deathTime || this.endTime);
       const survivalTime = Math.floor((survivalEnd - this.startTime) / 1000);
 
-      // Score = survie + kills + bonus gagnant (pas de bonus en SOLO)
-      p.score = (survivalTime * POINTS_PER_SECOND)
-        + (p.kills * POINTS_PER_KILL)
-        + (p.winner && this.gameMode !== 'SOLO' ? WINNER_BONUS : 0);
+      p.score = (survivalTime * 10)
+        + (p.kills * 100)
+        + (p.winner && this.gameMode !== 'SOLO' ? 200 : 0);
     });
 
     // Classer les joueurs
@@ -321,11 +381,15 @@ class Game {
       y: p.position.y,
       direction: p.direction,
       alive: p.alive,
-      score: p.score
+      score: p.score,
+      invincible: p.invincible || false
     }));
 
-    // Inclure les événements du tick courant
-    const tickData = { players: playersState };
+    // Inclure les événements du tick courant et le bonus
+    const tickData = {
+      players: playersState,
+      bonus: this.bonus
+    };
     if (this.pendingEvents.length > 0) {
       tickData.events = this.pendingEvents;
       this.pendingEvents = [];
