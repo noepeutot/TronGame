@@ -36,6 +36,13 @@ async function addGame(playersData, gameMode) {
       if (p.winner && gameMode !== 'SOLO') player.stats[gameMode].games_won += 1;
     }
 
+    // Mise à jour du meilleur score (max) global et par mode
+    if (!player.maxScore) player.maxScore = {};
+    const currentGlobal = player.maxScore.global || 0;
+    const currentModeMax = player.maxScore[gameMode] || 0;
+    if (p.score > currentGlobal) player.maxScore.global = p.score;
+    if (p.score > currentModeMax) player.maxScore[gameMode] = p.score;
+
     await player.save();
   }
 

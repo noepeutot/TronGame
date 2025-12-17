@@ -28,6 +28,16 @@ const playerSchema = new mongoose.Schema({
   pseudo_lower: { type: String, required: true, unique: true }, // Lowercase pour recherche
   password: { type: String, required: true },                   // Mot de passe hashé
 
+  // Meilleur score (max) enregistré
+  // - global : tous modes confondus
+  // - par mode : meilleur score pour chaque mode
+  maxScore: {
+    global: { type: Number, default: 0 },
+    SOLO: { type: Number, default: 0 },
+    TWO_PLAYERS: { type: Number, default: 0 },
+    FOUR_PLAYERS: { type: Number, default: 0 }
+  },
+
   // Statistiques par mode de jeu
   stats: {
     SOLO: { type: soloStatsSchema, default: () => ({}) },

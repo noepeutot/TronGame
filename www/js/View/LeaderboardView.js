@@ -98,7 +98,7 @@ export default class LeaderboardView {
     displayPlayerRank(player, gameMode = null) {
         if (gameMode) this.currentMode = gameMode;
         const isSolo = this.currentMode === 'SOLO';
-        const colspan = isSolo ? 3 : 4;
+        const colspan = isSolo ? 4 : 5;
 
         // Mettre à jour les en-têtes du tableau
         if (this.playerRankTable) {
@@ -108,6 +108,7 @@ export default class LeaderboardView {
                     <th>Rang</th>
                     <th>Joueur</th>
                     <th>Score cumulé</th>
+                    <th>Score max</th>
                     ${isSolo ? '' : '<th>% de victoires</th>'}
                 `;
             }
@@ -118,6 +119,7 @@ export default class LeaderboardView {
                 <td>${player.rank}</td>
                 <td>${player.pseudo}</td>
                 <td>${player.score}</td>
+                <td>${player.maxScore === undefined || player.maxScore === null ? '-' : player.maxScore}</td>
                 ${isSolo ? '' : `<td>${player.winrate === '-' ? '-' : player.winrate + '%'}</td>`}
             </tr>
         ` : `<tr><td colspan="${colspan}">Non classé</td></tr>`;
@@ -140,6 +142,7 @@ export default class LeaderboardView {
                     <th>Rang</th>
                     <th>Joueur</th>
                     <th>Score cumulé</th>
+                    <th>Score max</th>
                     ${isSolo ? '' : '<th>% de victoires</th>'}
                 `;
             }
@@ -152,6 +155,7 @@ export default class LeaderboardView {
                     <td>${p.rank}</td>
                     <td>${p.pseudo}</td>
                     <td>${p.score}</td>
+                    <td>${p.maxScore === undefined || p.maxScore === null ? '-' : p.maxScore}</td>
                     ${isSolo ? '' : `<td>${p.winrate === '-' ? '-' : p.winrate + '%'}</td>`}
                 </tr>`;
         });

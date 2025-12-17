@@ -109,6 +109,14 @@ async function createGamesFromPseudos(gamesData) {
         if (p.winner && mode !== 'SOLO') player.stats[mode].games_won += 1;
       }
 
+      // Mise à jour du meilleur score (max) global et par mode
+      // (les champs sont defaultés à 0 dans le modèle)
+      if (!player.maxScore) player.maxScore = {};
+      const currentGlobal = player.maxScore.global || 0;
+      const currentModeMax = player.maxScore[mode] || 0;
+      if (p.score > currentGlobal) player.maxScore.global = p.score;
+      if (p.score > currentModeMax) player.maxScore[mode] = p.score;
+
       await player.save();
     }
 

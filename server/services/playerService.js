@@ -86,7 +86,8 @@ async function getLeaderboard(gameMode = "FOUR_PLAYERS") {
   const statsPath = `stats.${gameMode}`;
 
   // Récupérer tous les joueurs triés par score du mode
-  let players = await Player.find({}, { pseudo: 1, stats: 1, _id: 0 })
+  // NB: maxScore est nécessaire côté client (colonne "Score max")
+  let players = await Player.find({}, { pseudo: 1, stats: 1, maxScore: 1, _id: 0 })
     .sort({ [`${statsPath}.score_total`]: -1 });
 
   // Formater les données (rang, winrate) pour le mode spécifique
@@ -101,6 +102,7 @@ async function getLeaderboard(gameMode = "FOUR_PLAYERS") {
       rank: index + 1,
       pseudo: player.pseudo,
       score: modeStats.score_total || 0,
+      maxScore: player.maxScore?.[gameMode] || 0,
       winrate
     };
   });
