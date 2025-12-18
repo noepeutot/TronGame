@@ -59,7 +59,7 @@ class GameManager {
    * @returns {string} ID de la partie créée
    */
   createGame(players, gameMode) {
-    const gameId = `game_${this.nextGameId++}`;
+    const gameId = "game_" + this.nextGameId++;
 
     // Créer la partie
     const game = new Game(gameId, players, gameMode, this.GRID_SIZE);
@@ -70,7 +70,7 @@ class GameManager {
       this.playerToGame.set(player.pseudo, gameId);
     });
 
-    console.log(`[GameManager] Partie ${gameId} (${gameMode}) créée`);
+    console.log("[GameManager] Partie " + gameId + " (" + gameMode + ") créée");
 
     // Notifier et démarrer après le délai
     const startTime = Date.now() + this.START_DELAY;
@@ -109,7 +109,7 @@ class GameManager {
       try {
         player.connection.sendUTF(JSON.stringify(message));
       } catch (error) {
-        console.error(`[GameManager] Erreur notification à ${player.pseudo}`);
+        console.error("[GameManager] Erreur notification à " + player.pseudo);
       }
     });
   }
@@ -194,7 +194,7 @@ class GameManager {
     const onTimeout = (result) => {
       if (result.incomplete) {
         // Rematch incomplet, envoyer les joueurs prêts en queue
-        console.log(`[GameManager] Rematch incomplet, envoi de ${result.players.length} joueurs en queue ${result.gameMode}`);
+        console.log("[GameManager] Rematch incomplet, envoi de " + result.players.length + " joueurs en queue " + result.gameMode);
 
         if (this.queueManager) {
           result.players.forEach(player => {
@@ -211,7 +211,7 @@ class GameManager {
         }
       } else {
         // Rematch complet, créer la partie
-        console.log(`[GameManager] Rematch complet, création de la partie ${result.gameMode}`);
+        console.log("[GameManager] Rematch complet, création de la partie " + result.gameMode);
         this.createGame(result.players, result.gameMode);
       }
     };
@@ -232,7 +232,7 @@ class GameManager {
 
     // Si le timeout est expiré, envoyer directement en queue
     if (result && result.type === "REMATCH_EXPIRED") {
-      console.log(`[GameManager] Rematch expiré pour ${pseudo}, envoi en queue ${gameMode}`);
+      console.log("[GameManager] Rematch expiré pour " + pseudo + ", envoi en queue " + gameMode);
       this.queueManager.addPlayerToQueue(pseudo, connection, gameMode);
       connection.sendUTF(JSON.stringify({ type: "JOIN_QUEUE_SUCCESS" }));
 
@@ -273,7 +273,7 @@ class GameManager {
     if (game) {
       game.players.forEach(p => this.playerToGame.delete(p.pseudo));
       this.games.delete(gameId);
-      console.log(`[GameManager] Partie ${gameId} nettoyée`);
+      console.log("[GameManager] Partie " + gameId + " nettoyée");
     }
   }
 

@@ -47,5 +47,4 @@ playerSchema.index({ "stats.TWO_PLAYERS.score_total": -1 });
 playerSchema.index({ "stats.FOUR_PLAYERS.score_total": -1 });
 playerSchema.index({ created_at: 1 });
 
-// Export the Player model
 module.exports = mongoose.model("Player", playerSchema);

@@ -60,15 +60,15 @@ export default class LobbyView {
         // Afficher le statut du lobby (icône selon privé/public)
         const statusIcon = lobby.isPrivate ? '🔒 Privé' : '🌐 Public';
 
-        item.innerHTML = `
-            <div class="lobby-info">
-                <span class="lobby-code">${statusIcon}</span>
-                <span class="lobby-host">Hôte: ${lobby.host}</span>
-            </div>
-            <div class="lobby-players">
-                <span class="lobby-player-count">${lobby.playerCount}/${lobby.maxPlayers}</span>
-            </div>
-            <button class="btn-join-lobby btn-secondary">Rejoindre</button>`;
+        item.innerHTML =
+            '<div class="lobby-info">' +
+            '<span class="lobby-code">' + statusIcon + '</span>' +
+            '<span class="lobby-host">Hôte: ' + lobby.host + '</span>' +
+            '</div>' +
+            '<div class="lobby-players">' +
+            '<span class="lobby-player-count">' + lobby.playerCount + '/' + lobby.maxPlayers + '</span>' +
+            '</div>' +
+            '<button class="btn-join-lobby btn-secondary">Rejoindre</button>';
 
         return item;
     }

@@ -51,7 +51,7 @@ export default class EndGameView {
     showSoloResult(data) {
         this.winnerTitle.classList.add("hidden");
         this.rankingWrapper.classList.add("hidden");
-        this.soloScore.textContent = `Score final : ${data.ranking[0].score} pts`;
+        this.soloScore.textContent = "Score final : " + data.ranking[0].score + " pts";
         this.soloScore.classList.remove("hidden");
     }
 
@@ -78,12 +78,11 @@ export default class EndGameView {
         this.rankingBody.innerHTML = "";
         data.ranking.forEach(p => {
             const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td data-label="Rang">${p.rank}</td>
-                <td data-label="Pseudo" style="color: ${p.color}; font-weight: bold;">${p.pseudo}</td>
-                <td data-label="Score">${p.score}</td>
-                <td data-label="Kill(s)">${p.kills}</td>
-            `;
+            tr.innerHTML =
+                '<td data-label="Rang">' + p.rank + '</td>' +
+                '<td data-label="Pseudo" style="color: ' + p.color + '; font-weight: bold;">' + p.pseudo + '</td>' +
+                '<td data-label="Score">' + p.score + '</td>' +
+                '<td data-label="Kill(s)">' + p.kills + '</td>';
             this.rankingBody.appendChild(tr);
         });
     }
@@ -122,7 +121,7 @@ export default class EndGameView {
             const seconds = Math.ceil(remaining / 1000);
 
             if (remaining > 0) {
-                this.rematchTimer.textContent = `⏱ ${seconds}s`;
+                this.rematchTimer.textContent = "⏱ " + seconds + "s";
             } else {
                 // Temps écoulé : cacher timer et boxes
                 clearInterval(this.timerInterval);
@@ -163,10 +162,10 @@ export default class EndGameView {
                 statusClass = "left";
             }
 
-            return `<div class="rematch-box ${statusClass}" title="${p.pseudo}">
-                <span class="rematch-icon">${icon}</span>
-                <span class="rematch-pseudo">${p.pseudo}</span>
-            </div>`;
+            return '<div class="rematch-box ' + statusClass + '" title="' + p.pseudo + '">' +
+                '<span class="rematch-icon">' + icon + '</span>' +
+                '<span class="rematch-pseudo">' + p.pseudo + '</span>' +
+                '</div>';
         }).join('');
     }
 

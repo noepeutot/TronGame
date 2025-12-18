@@ -46,7 +46,7 @@ class RematchManager {
     };
 
     this.rematchRooms.set(gameId, room);
-    console.log(`[RematchManager] Salle de rematch créée pour ${gameId} (${gameMode}) - expire dans ${this.REMATCH_TIMEOUT / 1000}s`);
+    console.log("[RematchManager] Salle de rematch créée pour " + gameId + " (" + gameMode + ") - expire dans " + (this.REMATCH_TIMEOUT / 1000) + "s");
 
     // Envoyer le timer initial à tous les joueurs
     this.broadcastRematchTimer(room, this.REMATCH_TIMEOUT);
@@ -96,7 +96,7 @@ class RematchManager {
 
     // Marquer le joueur comme prêt
     player.wantsRematch = true;
-    console.log(`[RematchManager] ${pseudo} veut un rematch dans ${gameId}`);
+    console.log("[RematchManager] " + pseudo + " veut un rematch dans " + gameId);
 
     // Compter combien de joueurs veulent le rematch
     const readyCount = room.players.filter(p => p.wantsRematch).length;
@@ -107,7 +107,7 @@ class RematchManager {
 
     // Si TOUS les joueurs sont prêts, créer la partie immédiatement
     if (readyCount === totalCount) {
-      console.log(`[RematchManager] Tous les joueurs prêts pour ${gameId}, création immédiate de la partie`);
+      console.log("[RematchManager] Tous les joueurs prêts pour " + gameId + ", création immédiate de la partie");
 
       // Annuler le timeout
       if (room.timeoutId) {
@@ -142,11 +142,11 @@ class RematchManager {
     const readyPlayers = room.players.filter(p => p.wantsRematch);
     const totalCount = room.players.length;
 
-    console.log(`[RematchManager] Timeout pour ${gameId}: ${readyPlayers.length}/${totalCount} joueurs prêts`);
+    console.log("[RematchManager] Timeout pour " + gameId + ": " + readyPlayers.length + "/" + totalCount + " joueurs prêts");
 
     // Si tous les joueurs sont prêts, créer une nouvelle partie
     if (readyPlayers.length === totalCount) {
-      console.log(`[RematchManager] Rematch complet pour ${gameId}, création de la partie...`);
+      console.log("[RematchManager] Rematch complet pour " + gameId + ", création de la partie...");
 
       const gamePlayers = readyPlayers.map(p => ({
         pseudo: p.pseudo,
@@ -163,7 +163,7 @@ class RematchManager {
     }
     // Sinon, envoyer les joueurs prêts en queue normale
     else if (readyPlayers.length > 0) {
-      console.log(`[RematchManager] Rematch incomplet pour ${gameId}, envoi en queue...`);
+      console.log("[RematchManager] Rematch incomplet pour " + gameId + ", envoi en queue...");
 
       // Nettoyer la room et informer les joueurs
       this.cleanupRematchRoom(gameId, false);
@@ -199,7 +199,7 @@ class RematchManager {
     // Marquer le joueur comme ayant quitté (au lieu de le retirer)
     player.left = true;
     player.wantsRematch = false;
-    console.log(`[RematchManager] ${pseudo} a quitté le rematch ${gameId}`);
+    console.log("[RematchManager] " + pseudo + " a quitté le rematch " + gameId);
 
     // Notifier tous les joueurs du nouveau statut
     const readyCount = room.players.filter(p => p.wantsRematch).length;
@@ -237,7 +237,7 @@ class RematchManager {
       try {
         p.connection.sendUTF(message);
       } catch (error) {
-        console.error(`[RematchManager] Erreur envoi à ${p.pseudo}`);
+        console.error("[RematchManager] Erreur envoi à " + p.pseudo);
       }
     });
   }
@@ -259,7 +259,7 @@ class RematchManager {
       try {
         p.connection.sendUTF(message);
       } catch (error) {
-        console.error(`[RematchManager] Erreur envoi timer à ${p.pseudo}`);
+        console.error("[RematchManager] Erreur envoi timer à " + p.pseudo);
       }
     });
   }
@@ -289,13 +289,13 @@ class RematchManager {
           try {
             p.connection.sendUTF(message);
           } catch (error) {
-            console.error(`[RematchManager] Erreur notification à ${p.pseudo}`);
+            console.error("[RematchManager] Erreur notification à " + p.pseudo);
           }
         });
       }
 
       this.rematchRooms.delete(gameId);
-      console.log(`[RematchManager] Salle ${gameId} nettoyée (${success ? 'succès' : 'incomplet'})`);
+      console.log("[RematchManager] Salle " + gameId + " nettoyée (" + (success ? "succès" : "incomplet") + ")");
     }
   }
 

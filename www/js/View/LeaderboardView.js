@@ -104,25 +104,24 @@ export default class LeaderboardView {
         if (this.playerRankTable) {
             const thead = this.playerRankTable.querySelector('thead tr');
             if (thead) {
-                thead.innerHTML = `
-                    <th>Rang</th>
-                    <th>Joueur</th>
-                    <th>Score cumulé</th>
-                    <th>Score max</th>
-                    ${isSolo ? '' : '<th>% de victoires</th>'}
-                `;
+                thead.innerHTML =
+                    '<th>Rang</th>' +
+                    '<th>Joueur</th>' +
+                    '<th>Score cumulé</th>' +
+                    '<th>Score max</th>' +
+                    (isSolo ? '' : '<th>% de victoires</th>');
             }
         }
 
-        this.playerRankBody.innerHTML = player ? `
-            <tr>
-                <td data-label="Rang">${player.rank}</td>
-                <td data-label="Joueur">${player.pseudo}</td>
-                <td data-label="Score">${player.score}</td>
-                <td data-label="Max">${player.scoreMax}</td>
-                ${isSolo ? '' : `<td data-label="Victoires">${player.winrate === '-' ? '-' : player.winrate + '%'}</td>`}
-            </tr>
-        ` : `<tr><td colspan="${colspan}">Non classé</td></tr>`;
+        this.playerRankBody.innerHTML = player ?
+            '<tr>' +
+            '<td data-label="Rang">' + player.rank + '</td>' +
+            '<td data-label="Joueur">' + player.pseudo + '</td>' +
+            '<td data-label="Score">' + player.score + '</td>' +
+            '<td data-label="Max">' + player.scoreMax + '</td>' +
+            (isSolo ? '' : '<td data-label="Victoires">' + (player.winrate === '-' ? '-' : player.winrate + '%') + '</td>') +
+            '</tr>'
+            : '<tr><td colspan="' + colspan + '">Non classé</td></tr>';
     }
 
     /**
@@ -138,26 +137,25 @@ export default class LeaderboardView {
         if (this.classementTable) {
             const thead = this.classementTable.querySelector('thead tr');
             if (thead) {
-                thead.innerHTML = `
-                    <th>Rang</th>
-                    <th>Joueur</th>
-                    <th>Score cumulé</th>
-                    <th>Score max</th>
-                    ${isSolo ? '' : '<th>% de victoires</th>'}
-                `;
+                thead.innerHTML =
+                    '<th>Rang</th>' +
+                    '<th>Joueur</th>' +
+                    '<th>Score cumulé</th>' +
+                    '<th>Score max</th>' +
+                    (isSolo ? '' : '<th>% de victoires</th>');
             }
         }
 
         this.classementBody.innerHTML = '';
         players.forEach(p => {
-            this.classementBody.innerHTML += `
-                <tr>
-                    <td data-label="Rang">${p.rank}</td>
-                    <td data-label="Joueur">${p.pseudo}</td>
-                    <td data-label="Score">${p.score}</td>
-                    <td data-label="Max">${p.scoreMax}</td>
-                    ${isSolo ? '' : `<td data-label="Victoires">${p.winrate === '-' ? '-' : p.winrate + '%'}</td>`}
-                </tr>`;
+            this.classementBody.innerHTML +=
+                '<tr>' +
+                '<td data-label="Rang">' + p.rank + '</td>' +
+                '<td data-label="Joueur">' + p.pseudo + '</td>' +
+                '<td data-label="Score">' + p.score + '</td>' +
+                '<td data-label="Max">' + p.scoreMax + '</td>' +
+                (isSolo ? '' : '<td data-label="Victoires">' + (p.winrate === '-' ? '-' : p.winrate + '%') + '</td>') +
+                '</tr>';
         });
     }
 
@@ -174,11 +172,10 @@ export default class LeaderboardView {
             return;
         }
 
-        this.paginationControls.innerHTML = `
-            <button id="prevPage" ${currentPage === 1 ? 'disabled' : ''}>◀</button>
-            <span>Page ${currentPage} / ${totalPages}</span>
-            <button id="nextPage" ${currentPage === totalPages ? 'disabled' : ''}>▶</button>
-        `;
+        this.paginationControls.innerHTML =
+            '<button id="prevPage" ' + (currentPage === 1 ? 'disabled' : '') + '>◀</button>' +
+            '<span>Page ' + currentPage + ' / ' + totalPages + '</span>' +
+            '<button id="nextPage" ' + (currentPage === totalPages ? 'disabled' : '') + '>▶</button>';
 
         document.getElementById('prevPage').onclick = onPrev;
         document.getElementById('nextPage').onclick = onNext;
@@ -248,7 +245,7 @@ export default class LeaderboardView {
                 headers += '<th class="rotated-header"><div>Score</div></th>';
             } else {
                 for (let i = 1; i <= maxPlayers; i++) {
-                    headers += `<th class="rotated-header"><div>Joueur ${i}</div></th><th class="rotated-header"><div>Score ${i}</div></th>`;
+                    headers += '<th class="rotated-header"><div>Joueur ' + i + '</div></th><th class="rotated-header"><div>Score ' + i + '</div></th>';
                 }
                 headers += '<th class="rotated-header"><div>Gagnant</div></th>';
             }
@@ -258,7 +255,7 @@ export default class LeaderboardView {
 
         if (!history || history.length === 0) {
             const colspan = gameMode === 'SOLO' ? 2 : (maxPlayers * 2 + 2);
-            this.historyBody.innerHTML = `<tr><td colspan="${colspan}" style="text-align: center;">Aucune partie jouée</td></tr>`;
+            this.historyBody.innerHTML = '<tr><td colspan="' + colspan + '" style="text-align: center;">Aucune partie jouée</td></tr>';
             return;
         }
 
@@ -271,11 +268,11 @@ export default class LeaderboardView {
                 minute: '2-digit'
             });
 
-            let row = `<td data-label="Date">${date}</td>`;
+            let row = '<td data-label="Date">' + date + '</td>';
 
             if (game.gameMode === 'SOLO') {
                 // Mode SOLO : afficher juste le score
-                row += `<td data-label="Score">${game.score}</td>`;
+                row += '<td data-label="Score">' + game.score + '</td>';
             } else {
                 // Mode MULTI : afficher chaque joueur dans sa colonne
                 let winner = null;
@@ -283,17 +280,17 @@ export default class LeaderboardView {
                     if (i < game.players.length) {
                         const player = game.players[i];
                         if (player.winner) winner = player.pseudo;
-                        row += `<td data-label="Joueur ${i + 1}">${player.pseudo}</td><td data-label="Score ${i + 1}">${player.score}</td>`;
+                        row += '<td data-label="Joueur ' + (i + 1) + '">' + player.pseudo + '</td><td data-label="Score ' + (i + 1) + '">' + player.score + '</td>';
                     } else {
                         // Cellules vides pour les parties avec moins de joueurs
-                        row += `<td data-label="Joueur ${i + 1}">-</td><td data-label="Score ${i + 1}">-</td>`;
+                        row += '<td data-label="Joueur ' + (i + 1) + '">-</td><td data-label="Score ' + (i + 1) + '">-</td>';
                     }
                 }
                 // Ajouter la colonne gagnant
-                row += `<td data-label="Gagnant">${winner || '-'}</td>`;
+                row += '<td data-label="Gagnant">' + (winner || '-') + '</td>';
             }
 
-            this.historyBody.innerHTML += `<tr>${row}</tr>`;
+            this.historyBody.innerHTML += '<tr>' + row + '</tr>';
         });
     }
 
@@ -310,11 +307,10 @@ export default class LeaderboardView {
             return;
         }
 
-        this.historyPaginationControls.innerHTML = `
-            <button id="prevHistoryPage" ${currentPage === 1 ? 'disabled' : ''}>◀</button>
-            <span>Page ${currentPage} / ${totalPages}</span>
-            <button id="nextHistoryPage" ${currentPage === totalPages ? 'disabled' : ''}>▶</button>
-        `;
+        this.historyPaginationControls.innerHTML =
+            '<button id="prevHistoryPage" ' + (currentPage === 1 ? 'disabled' : '') + '>◀</button>' +
+            '<span>Page ' + currentPage + ' / ' + totalPages + '</span>' +
+            '<button id="nextHistoryPage" ' + (currentPage === totalPages ? 'disabled' : '') + '>▶</button>';
 
         document.getElementById('prevHistoryPage').onclick = onPrev;
         document.getElementById('nextHistoryPage').onclick = onNext;

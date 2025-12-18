@@ -27,7 +27,7 @@ export default class Renderer {
      */
     getRainbowColor() {
         const hue = (Date.now() / 5) % 360; // Cycle complet toutes les ~2 secondes
-        return `hsl(${hue}, 100%, 50%)`;
+        return "hsl(" + hue + ", 100%, 50%)";
     }
 
     /**

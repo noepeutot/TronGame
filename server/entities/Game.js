@@ -114,7 +114,7 @@ class Game {
   start() {
     this.state = "PLAYING";
     this.startTime = Date.now();
-    console.log(`[Game ${this.gameId}] Partie démarrée`);
+    console.log("[Game " + this.gameId + "] Partie démarrée");
 
     // Programmer le premier bonus après 10 secondes
     setTimeout(() => {
@@ -189,7 +189,7 @@ class Game {
    */
   eliminatePlayer(player, reason, killerIndex = null) {
     player.eliminate();
-    console.log(`[Game ${this.gameId}] ${player.pseudo} éliminé (${reason})`);
+    console.log("[Game " + this.gameId + "] " + player.pseudo + " éliminé (" + reason + ")");
 
     const white = "#FFFFFF";
     let parts;
@@ -251,7 +251,7 @@ class Game {
     } while (this.grid[y][x] !== 0);
 
     this.bonus = { x, y, spawnTime: Date.now() };
-    console.log(`[Game ${this.gameId}] Bonus apparu en (${x}, ${y})`);
+    console.log("[Game " + this.gameId + "] Bonus apparu en (" + x + ", " + y + ")");
 
     // Programmer le prochain bonus
     setTimeout(() => {
@@ -276,7 +276,7 @@ class Game {
       collectingPlayer.invincible = true;
       collectingPlayer.invincibilityStart = Date.now();
 
-      console.log(`[Game ${this.gameId}] ${collectingPlayer.pseudo} a ramassé le bonus`);
+      console.log("[Game " + this.gameId + "] " + collectingPlayer.pseudo + " a ramassé le bonus");
 
       // Supprimer le bonus
       this.bonus = null;
@@ -334,7 +334,7 @@ class Game {
       return b.score - a.score;
     });
 
-    console.log(`[Game ${this.gameId}] Terminée. Gagnant: ${lastSurvivor?.pseudo || 'aucun'}`);
+    console.log("[Game " + this.gameId + "] Terminée. Gagnant: " + (lastSurvivor?.pseudo || "aucun"));
     this.broadcastGameEnd(ranking);
 
     // Créer une salle de rematch pour les parties multijoueurs
@@ -363,9 +363,9 @@ class Game {
         return playerData;
       });
       await addGame(playersData, this.gameMode);
-      console.log(`[Game ${this.gameId}] Sauvegardée en BD (mode: ${this.gameMode})`);
+      console.log("[Game " + this.gameId + "] Sauvegardée en BD (mode: " + this.gameMode + ")");
     } catch (error) {
-      console.error(`[Game ${this.gameId}] Erreur sauvegarde BD:`, error.message);
+      console.error("[Game " + this.gameId + "] Erreur sauvegarde BD:", error.message);
     }
   }
 
@@ -429,7 +429,7 @@ class Game {
   handlePlayerDisconnect(pseudo) {
     const player = this.players.find(p => p.pseudo === pseudo);
     if (player?.alive) {
-      console.log(`[Game ${this.gameId}] ${pseudo} déconnecté`);
+      console.log("[Game " + this.gameId + "] " + pseudo + " déconnecté");
       this.eliminatePlayer(player, "disconnect");
     }
   }

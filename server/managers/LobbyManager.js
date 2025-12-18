@@ -92,7 +92,7 @@ class LobbyManager {
         this.lobbies.set(lobbyCode, lobby);
         this.playerLobbies.set(pseudo, lobbyCode);
 
-        console.log(`[LobbyManager] Lobby ${lobbyCode} créé par ${pseudo}`);
+        console.log("[LobbyManager] Lobby " + lobbyCode + " créé par " + pseudo);
 
         // Envoyer la confirmation
         connection.sendUTF(JSON.stringify({
@@ -140,19 +140,19 @@ class LobbyManager {
             if (lobby.players.size > validMaxPlayers) {
                 connection.sendUTF(JSON.stringify({
                     type: "UPDATE_LOBBY_ERROR",
-                    data: { message: `Impossible : ${lobby.players.size} joueurs déjà présents.` }
+                    data: { message: "Impossible : " + lobby.players.size + " joueurs déjà présents." }
                 }));
                 return;
             }
 
             lobby.maxPlayers = validMaxPlayers;
-            console.log(`[LobbyManager] Lobby ${lobbyCode} mis à jour : ${validMaxPlayers} joueurs max`);
+            console.log("[LobbyManager] Lobby " + lobbyCode + " mis à jour : " + validMaxPlayers + " joueurs max");
         }
 
         // Mettre à jour isPrivate si fourni
         if (isPrivate !== undefined) {
             lobby.isPrivate = isPrivate;
-            console.log(`[LobbyManager] Lobby ${lobbyCode} est maintenant ${isPrivate ? 'privé' : 'public'}`);
+            console.log("[LobbyManager] Lobby " + lobbyCode + " est maintenant " + (isPrivate ? "privé" : "public"));
         }
 
         // Notifier tous les joueurs
@@ -216,7 +216,7 @@ class LobbyManager {
         lobby.players.delete(targetConnection);
         this.playerLobbies.delete(targetPseudo);
 
-        console.log(`[LobbyManager] ${targetPseudo} a été viré du lobby ${lobbyCode} par ${pseudo}`);
+        console.log("[LobbyManager] " + targetPseudo + " a été viré du lobby " + lobbyCode + " par " + pseudo);
 
         // Notifier le joueur viré
         targetConnection.sendUTF(JSON.stringify({
@@ -285,7 +285,7 @@ class LobbyManager {
         lobby.players.set(connection, pseudo);
         this.playerLobbies.set(pseudo, lobbyCode);
 
-        console.log(`[LobbyManager] ${pseudo} a rejoint le lobby ${lobbyCode}`);
+        console.log("[LobbyManager] " + pseudo + " a rejoint le lobby " + lobbyCode);
 
         // Confirmer au joueur
         connection.sendUTF(JSON.stringify({
@@ -330,7 +330,7 @@ class LobbyManager {
 
         this.playerLobbies.delete(pseudo);
 
-        console.log(`[LobbyManager] ${pseudo} a quitté le lobby ${lobbyCode}`);
+        console.log("[LobbyManager] " + pseudo + " a quitté le lobby " + lobbyCode);
 
         // Si le lobby est vide, le fermer
         if (lobby.players.size === 0) {
@@ -343,7 +343,7 @@ class LobbyManager {
             // Prendre le premier joueur restant comme nouvel hôte
             const newHost = lobby.players.values().next().value;
             lobby.host = newHost;
-            console.log(`[LobbyManager] Nouvel hôte du lobby ${lobbyCode}: ${newHost}`);
+            console.log("[LobbyManager] Nouvel hôte du lobby " + lobbyCode + ": " + newHost);
 
             // Notifier tous les joueurs du changement d'hôte
             for (const [conn, playerPseudo] of lobby.players) {
@@ -370,7 +370,7 @@ class LobbyManager {
         const lobby = this.lobbies.get(lobbyCode);
         if (!lobby) return;
 
-        console.log(`[LobbyManager] Fermeture du lobby ${lobbyCode}`);
+        console.log("[LobbyManager] Fermeture du lobby " + lobbyCode);
 
         // Notifier tous les joueurs restants
         for (const [conn, pseudo] of lobby.players) {
@@ -467,12 +467,12 @@ class LobbyManager {
             const missing = lobby.maxPlayers - lobby.players.size;
             connection.sendUTF(JSON.stringify({
                 type: "START_LOBBY_ERROR",
-                data: { message: `Il manque ${missing} joueur${missing > 1 ? 's' : ''} pour lancer.` }
+                data: { message: "Il manque " + missing + " joueur" + (missing > 1 ? "s" : "") + " pour lancer." }
             }));
             return;
         }
 
-        console.log(`[LobbyManager] Lancement de la partie depuis le lobby ${lobbyCode}`);
+        console.log("[LobbyManager] Lancement de la partie depuis le lobby " + lobbyCode);
 
         // Préparer les données des joueurs pour le GameManager
         const players = [];

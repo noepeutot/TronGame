@@ -37,5 +37,4 @@ gameSchema.index({ date: -1 });                    // Tri chronologique
 gameSchema.index({ gameMode: 1, date: -1 });       // Filtrage par mode
 gameSchema.index({ "players.player": 1 });         // Recherche par joueur
 
-// Export the Game model
 module.exports = mongoose.model("Game", gameSchema);

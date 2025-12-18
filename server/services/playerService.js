@@ -39,7 +39,7 @@ async function createPlayer(pseudo, password) {
   // Création du joueur en BD (stats initialisées par défaut via le schéma)
   await Player.create({ pseudo, pseudo_lower: pseudoLower, password: hashed });
 
-  return { type: "REGISTER_SUCCESS", data: { message: `Joueur ${pseudo} créé.` } };
+  return { type: "REGISTER_SUCCESS", data: { message: "Joueur " + pseudo + " créé." } };
 }
 
 /**
@@ -83,11 +83,11 @@ async function getLeaderboard(gameMode = "FOUR_PLAYERS") {
   }
 
   // Chemin vers les stats du mode demandé
-  const statsPath = `stats.${gameMode}`;
+  const statsPath = "stats." + gameMode;
 
   // Récupérer tous les joueurs triés par score du mode
   let players = await Player.find({}, { pseudo: 1, stats: 1, _id: 0 })
-    .sort({ [`${statsPath}.score_total`]: -1 });
+    .sort({ [statsPath + ".score_total"]: -1 });
 
   // Formater les données (rang, winrate, scoreMax) pour le mode spécifique
   players = players.map((player, index) => {
@@ -122,10 +122,10 @@ async function getPlayerRank(pseudo, gameMode = "FOUR_PLAYERS") {
   }
 
   // Chemin vers les stats du mode demandé
-  const statsPath = `stats.${gameMode}`;
+  const statsPath = "stats." + gameMode;
 
   let players = await Player.find({}, { pseudo: 1, stats: 1, _id: 0 })
-    .sort({ [`${statsPath}.score_total`]: -1 });
+    .sort({ [statsPath + ".score_total"]: -1 });
 
   players = players.map((player, index) => {
     const modeStats = player.stats?.[gameMode] || { games_played: 0, games_won: 0, score_total: 0, score_max: 0 };

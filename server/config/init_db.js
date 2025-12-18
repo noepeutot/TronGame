@@ -161,7 +161,7 @@ async function createGamesFromPseudos(gamesData) {
       const player = await Player.findOne({ pseudo_lower: p.pseudo.toLowerCase() });
 
       if (!player) {
-        console.warn(`Joueur ${p.pseudo} non trouvé, ignoré`);
+        console.warn("Joueur " + p.pseudo + " non trouvé, ignoré");
         continue;
       }
 
@@ -227,7 +227,7 @@ async function createGamesFromPseudos(gamesData) {
 
     // Création des parties
     await createGamesFromPseudos(exampleGames);
-    console.log(`${exampleGames.length} parties créées`);
+    console.log(exampleGames.length + " parties créées");
 
     console.log("Database initialized successfully.");
   } catch (err) {

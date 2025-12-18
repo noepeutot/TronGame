@@ -102,7 +102,7 @@ class QueueManager {
     if (this.queues[gameMode].length >= playersNeeded) {
       // Extraire les joueurs nécessaires
       const gamePlayers = this.queues[gameMode].splice(0, playersNeeded);
-      console.log(`[QueueManager] Partie ${gameMode} créée avec: ${gamePlayers.map(p => p.pseudo).join(', ')}`);
+      console.log("[QueueManager] Partie " + gameMode + " créée avec: " + gamePlayers.map(p => p.pseudo).join(", "));
       return { players: gamePlayers, gameMode };
     }
 

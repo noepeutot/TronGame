@@ -65,7 +65,7 @@ class AuthManager {
 
                 // Associer la connexion au pseudo
                 this.connections.set(connection, pseudo);
-                console.log(`[AuthManager] ${pseudo} connecté`);
+                console.log("[AuthManager] " + pseudo + " connecté");
             }
 
             connection.sendUTF(JSON.stringify(loginResult));
@@ -106,7 +106,7 @@ class AuthManager {
 
         if (pseudo) {
             this.connections.delete(connection);
-            console.log(`[AuthManager] ${pseudo} déconnecté`);
+            console.log("[AuthManager] " + pseudo + " déconnecté");
         }
 
         return pseudo || null;

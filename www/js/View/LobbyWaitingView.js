@@ -74,11 +74,9 @@ export default class LobbyWaitingView {
             playerEl.className = 'lobby-player-item';
 
             const isPlayerHost = pseudo === host;
-            playerEl.innerHTML = `
-                <span class="lobby-player-name">${pseudo}</span>
-                ${isPlayerHost ? '<span class="lobby-host-badge">👑 Hôte</span>' : ''}
-                ${this.isHost && !isPlayerHost ? `<button class="btn-kick" data-pseudo="${pseudo}">Virer</button>` : ''}
-            `;
+            playerEl.innerHTML = '<span class="lobby-player-name">' + pseudo + '</span>' +
+                (isPlayerHost ? '<span class="lobby-host-badge">👑 Hôte</span>' : '') +
+                (this.isHost && !isPlayerHost ? '<button class="btn-kick" data-pseudo="' + pseudo + '">Virer</button>' : '');
 
             this.playerList.appendChild(playerEl);
         });
