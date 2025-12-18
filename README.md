@@ -1,25 +1,40 @@
 # Tron Game — Groupe4WebClient
 
-Client web (HTML/CSS/JS) + serveur Node.js (WebSocket + MongoDB) pour un jeu **Tron** multijoueur : authentification, parties rapides (matchmaking), lobbies, classement et historique.
+Jeu Tron multijoueur (client Cordova + serveur Node.js/WebSocket + MongoDB) permettant : création de compte, connexion, partie rapide, lobbies, classement et historique.
+
+Ce README est une notice d'installation et de lancement. La documentation complète du protocole WebSocket est dans [`server/API_DOCUMENTATION.md`](server/API_DOCUMENTATION.md).
 
 ## Contenu du dépôt
 
-- **Client** : `www/` (SPA vanilla JS)
-- **Serveur** : `server/` (WebSocket + MongoDB via Mongoose)
+```
+Groupe4WebClient/
+├── www/                    # Client Cordova (HTML/CSS/JS)
+│   ├── index.html
+│   ├── css/
+│   └── js/
+│       ├── main.js         # Point d'entrée
+│       ├── Controller/     # Contrôleurs
+│       ├── View/           # Vues
+│       └── Model/          # Modèles
+└── server/                 # Serveur Node.js
+    ├── Server.js           # Point d'entrée WebSocket
+    ├── config/
+    │   ├── db.js           # Configuration MongoDB
+    │   └── init_db.js      # Script d'initialisation BD
+    ├── managers/           # Logique métier (Auth, Queue, Lobby, Game, Rematch)
+    ├── entities/           # Entités de jeu (Game, Player)
+    ├── services/           # Services BD (leaderboard, historique)
+    ├── models/             # Schémas Mongoose
+    └── API_DOCUMENTATION.md
+```
 
 ## Prérequis
 
-- **Node.js** (recommandé : version LTS)
-- **npm**
-- **MongoDB** en local
-
-Optionnel (si vous voulez build sur mobile) :
-
-- **Apache Cordova** + SDK Android/Xcode
+- Node.js + npm
+- MongoDB (local)
+- Cordova
 
 ## Installation
-
-Installer les dépendances à la racine et côté serveur :
 
 ```sh
 npm install
@@ -27,161 +42,137 @@ cd server
 npm install
 ```
 
-## 🧩 Scripts utiles
+## Démarrage
 
-À la racine (`package.json`) :
+### 1. Démarrer MongoDB
 
-- `npm run dev` : lance un serveur statique sur `http://localhost:9898` pour `www/`
-- `npm run server` : démarre le serveur WebSocket (équivalent à `node server/Server.js`)
+Le serveur se connecte à : `mongodb://127.0.0.1:27017/tronDB`
 
-Côté serveur (`server/package.json`) :
+```sh
+# Windows
+net start MongoDB
 
-- `npm start` : démarre le serveur via `node Server.js`
+# macOS (Homebrew)
+brew services start mongodb-community
 
-## Démarrage (workflow recommandé)
+# Linux
+sudo systemctl start mongodb
+```
 
-### 1) Démarrer MongoDB
+### 2. (Optionnel) Initialiser la base de données
 
-Assurez-vous que MongoDB tourne en local.
-
-### 2) Initialiser des données de test (optionnel)
-
-Le script `server/config/init_db.js` **réinitialise** la base puis injecte des joueurs/parties de test.
+Le script seed supprime et recrée les données, puis injecte des joueurs/parties de test :
 
 ```sh
 cd server
 node config/init_db.js
 ```
 
-Cela crée notamment :
+Comptes de test : `player1` à `player8` (mot de passe : `1234`).
 
-- 8 joueurs (`player1` à `player8`), mot de passe : `1234`
-- quelques parties en modes `SOLO`, `TWO_PLAYERS`, `FOUR_PLAYERS`
-
-### 3) Démarrer le serveur
-
-Le serveur écoute **sur le port 9898**.
-
-```sh
-npm run server
-```
-
-ou :
+### 3. Lancer le serveur WebSocket
 
 ```sh
 cd server
 npm start
 ```
 
-### 4) Démarrer le client
+Le serveur écoute sur `ws://localhost:8080`.
 
-En dev (sans Cordova), le plus simple est de servir `www/` :
+### 4. Lancer le client Cordova
 
 ```sh
-npm run dev
+cordova platform add browser
+cordova run browser
 ```
 
-Puis ouvrir `http://localhost:9898`.
+Sur Windows, vous pouvez utiliser le script `LaunchCordova.bat` si fourni.
 
-## 🔌 WebSocket : URL et protocole
+## Ports
 
-- URL : `ws://localhost:9898`
-- Transport : WebSocket
-- Format : JSON
+| Service           | Port |
+| ----------------- | ---- |
+| Serveur WebSocket | 8080 |
 
-### Table des messages (côté serveur)
+## Tests sur Android
 
-Le point d’entrée WebSocket est `server/Server.js`. Le serveur attend des messages avec un champ `type` et des champs supplémentaires selon le cas.
+### Option A : Android en USB (adb reverse)
 
-#### Authentification
+Cette méthode redirige le port du PC vers le téléphone via USB.
 
-- `REGISTER` :
-  - Payload : `{ "type": "REGISTER", "pseudo": string, "password": string }`
-- `LOGIN` :
-  - Payload : `{ "type": "LOGIN", "pseudo": string, "password": string }`
+```sh
+# 1. Connecter le téléphone en USB (mode débogage activé)
+# 2. Rediriger le port
+adb reverse tcp:8080 tcp:8080
 
-#### Classement / Historique
+# 3. Lancer le serveur
+node server/Server.js
 
-- `LEADERBOARD` :
-  - Payload : `{ "type": "LEADERBOARD", "gameMode"?: "SOLO"|"TWO_PLAYERS"|"FOUR_PLAYERS" }`
-- `PLAYER_HISTORY` :
-  - Payload : `{ "type": "PLAYER_HISTORY", "pseudo": string }`
+# 4. Build et lancer sur le téléphone
+cordova build android
+cordova run android --device
+```
 
-#### File d’attente (partie rapide)
+Le client peut garder `ws://localhost:8080` car adb redirige vers le PC.
 
-- `JOIN_QUEUE` :
-  - Payload : `{ "type": "JOIN_QUEUE", "gameMode": "SOLO"|"TWO_PLAYERS"|"FOUR_PLAYERS" }`
-- `LEAVE_QUEUE` :
-  - Payload : `{ "type": "LEAVE_QUEUE" }`
+### Option B : Téléphone sur le même WiFi (sans USB)
 
-#### Lobbies
+Pour tester sans câble, le client doit se connecter à l'IP locale du PC.
 
-- `GET_LOBBIES` : `{ "type": "GET_LOBBIES" }`
-- `CREATE_LOBBY` : `{ "type": "CREATE_LOBBY" }`
-- `UPDATE_LOBBY` : `{ "type": "UPDATE_LOBBY", "lobbyCode": string, "maxPlayers": 2|4, "isPrivate": boolean }`
-- `JOIN_LOBBY` : `{ "type": "JOIN_LOBBY", "lobbyCode": string, "codeEntered"?: string }`
-- `LEAVE_LOBBY` : `{ "type": "LEAVE_LOBBY" }`
-- `KICK_PLAYER` : `{ "type": "KICK_PLAYER", "lobbyCode": string, "pseudo": string }`
-- `START_LOBBY_GAME` : `{ "type": "START_LOBBY_GAME", "lobbyCode": string }`
+1. **Trouver l'IP locale du PC** :
 
-#### Rematch
+   ```sh
+   # Windows
+   ipconfig
+   # macOS/Linux
+   ifconfig | grep "inet "
+   ```
 
-- `REQUEST_REMATCH` : `{ "type": "REQUEST_REMATCH", "gameId": string, "gameMode": "SOLO"|"TWO_PLAYERS"|"FOUR_PLAYERS" }`
-- `CANCEL_REMATCH` : `{ "type": "CANCEL_REMATCH", "gameId": string }`
+   **Choisir la bonne IP** : prendre l'adresse IPv4 de l'interface **WiFi active** (commence par `192.168.x.x` ou `10.x.x.x`, pas `169.254.x.x`).  
+   Exemple : `192.168.1.186`
 
-#### Jeu (in-game)
+2. **Modifier l'URL WebSocket** dans `www/js/Controller/AppController.js` :
 
-- `CHANGE_DIRECTION` : `{ "type": "CHANGE_DIRECTION", "direction": string }`
+   ```js
+   this.ws = new WebSocket("ws://192.168.1.186:8080");
+   ```
 
-> Pour une documentation plus détaillée des réponses serveur et des payloads, voir `server/API_DOCUMENTATION.md`.
+3. **Lancer le serveur** (il écoute déjà sur `0.0.0.0`) :
 
-## Base de données
+   ```sh
+   node server/Server.js
+   ```
 
-- Driver : `mongoose`
-- URL par défaut : `mongodb://127.0.0.1:27017/tronDB` (dans `server/config/db.js`)
+4. **Build et installer l'APK** :
+   ```sh
+   cordova build android
+   # Installer manuellement l'APK depuis platforms/android/app/build/outputs/apk/
+   ```
 
-Le script d’initialisation `server/config/init_db.js` supprime puis recrée les données.
+## Tests multi-machines (même réseau WiFi)
 
-## Architecture (repères)
+Pour jouer à plusieurs sur différentes machines :
 
-### Côté serveur (`server/`)
+1. **Même modification** que l'option B : remplacer `localhost` par l'IP du serveur
+2. **Tous les clients** (PC ou mobile) doivent pointer vers la même IP
+3. **Vérifier le pare-feu** : autoriser les connexions entrantes sur le port 8080
 
-- `Server.js` : bootstrap HTTP + WebSocket, routage des messages par `type`
-- `config/db.js` : connexion MongoDB
-- `config/init_db.js` : seed / données de test
-- `managers/` : logique applicative (auth, queue, lobby, game)
-- `services/` : requêtes/agrégations liées à la BD (leaderboard, historique)
+## Dépannage
 
-### Côté client (`www/`)
+- **MongoDB non démarré** : le serveur affiche une erreur de connexion.
+- **Port 8080 occupé** : arrêter le processus qui écoute sur le port, puis relancer.
+- **Android ne se connecte pas** : vérifier que le téléphone est sur le même WiFi et que le pare-feu autorise le port 8080.
 
-- `index.html` : vues (login, register, accueil, lobby, jeu, classement)
-- `js/main.js` : point d’entrée (instancie `AppController`)
-- `js/Controller/` : contrôleurs
-- `js/View/` : rendu UI
-- `js/Model/` : modèles côté client
+## Auteurs
 
-## Tests
-
-À COMPLETER
-
-## Dépannage (problèmes fréquents)
-
-- **MongoDB non démarré** : le serveur loguera une erreur lors de `connectDB()`.
-- **Port 9898 déjà utilisé** : arrêter le processus occupant le port ou modifier `www/js/Controller/AppController.js`.
-- **Le client tourne sur 9898 mais le WS ne répond pas** : vérifier que le serveur est lancé (`npm run server`).
-
-## Auteurs & contexte
-
-Projet académique réalisé par des étudiants en **M2 Master MIASHS** parcours **Informatique et Cognition** à l’**Université Grenoble Alpes**.
+Projet académique M2 MIASHS — Informatique et Cognition, Université Grenoble Alpes.
 
 - Kadir Eramil
 - Pablo Montanier
-- Noe Peutot
-- Celia Tropel
+- Noé Peutot
+- Célia Tropel
 - Jinyang Zhang
 
 ## Licence
 
-**Projet académique (tous droits réservés).**
-
-Ce dépôt est fourni dans le cadre d’un travail universitaire.
+Ce dépôt est fourni dans le cadre d'un travail universitaire.

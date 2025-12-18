@@ -80,7 +80,12 @@ export default class AppController {
      * Configure la connexion WebSocket au serveur.
      */
     setupWebSocket() {
+
+        // ======================================
+        // Modifier selon l'IP locale de votre PC pour tester
+        // Exemple : this.ws = new WebSocket("ws://192.168.1.186:8080");
         this.ws = new WebSocket("ws://localhost:8080");
+        // ======================================
 
         this.ws.onopen = () => console.log("[WS] Connecté au serveur");
         this.ws.onmessage = (e) => {
