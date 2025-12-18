@@ -306,7 +306,7 @@ export default class AppController {
     /**
      * Affiche le countdown et démarre la partie.
      * Appelé quand le serveur envoie GAME_STARTING.
-     * @param {Object} data - Données de la partie (players, gridSize, startTime, gameId)
+     * @param {Object} data - Données de la partie (players, gridSize, startDelay, gameId)
      */
     showGameCountdown(data) {
         // Stocker le gameId pour le rematch
@@ -327,19 +327,20 @@ export default class AppController {
         // Forcer le score à 0 après l'initialisation
         this.gameView.updateScore(0);
 
-        // Calculer le délai jusqu'au startTime du serveur
-        const delay = Math.max(0, data.startTime - Date.now());
+        // Calculer le startTime local basé sur le délai envoyé par le serveur
+        const delay = data.startDelay || 3000;
+        const localStartTime = Date.now() + delay;
 
         // Afficher le countdown visuel
-        this.displayCountdown(data.startTime);
+        this.displayCountdown(localStartTime);
 
         // Démarrer le jeu au moment exact
         setTimeout(() => this.gameController.start(), delay);
     }
 
     /**
-     * Affiche un compte à rebours animé synchronisé avec le startTime.
-     * @param {number} startTime - Timestamp absolu de démarrage
+     * Affiche un compte à rebours animé.
+     * @param {number} startTime - Timestamp local de démarrage
      */
     displayCountdown(startTime) {
         const overlay = document.getElementById("countdown-overlay");

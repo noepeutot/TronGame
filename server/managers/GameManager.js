@@ -93,7 +93,7 @@ class GameManager {
       type: "GAME_STARTING",
       data: {
         gameId: game.gameId,
-        startTime,
+        startDelay: this.START_DELAY,  // Temps restant en ms
         gridSize: game.gridSize,
         tickRate: game.tickRate,
         players: game.players.map(p => ({

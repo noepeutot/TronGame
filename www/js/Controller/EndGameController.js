@@ -100,10 +100,12 @@ export default class EndGameController {
 
   /**
    * Initialise le timer de rematch.
-   * @param {Object} data - {remainingTime, endTime}
+   * @param {Object} data - {remainingTime}
    */
   startRematchTimer(data) {
-    this.view.showRematchTimer(data.endTime);
+    // Calculer le endTime local basé sur le temps restant envoyé par le serveur
+    const localEndTime = Date.now() + data.remainingTime;
+    this.view.showRematchTimer(localEndTime);
   }
 
   /**

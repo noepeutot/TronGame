@@ -181,7 +181,7 @@ server/
 
 | Type                 | Description                    | Exemple                                                                                  |
 | -------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
-| `REMATCH_TIMER`      | Timer initial rematch          | `{"type":"REMATCH_TIMER","data":{"remainingTime":15000,"endTime":1702156815000}}`        |
+| `REMATCH_TIMER`      | Timer initial rematch          | `{"type":"REMATCH_TIMER","data":{"remainingTime":15000}}`                                |
 | `REMATCH_STATUS`     | Statut des joueurs rematch     | Voir `REMATCH_STATUS` ci-dessous                                                         |
 | `REMATCH_ERROR`      | Erreur rematch                 | `{"type":"REMATCH_ERROR","data":{"message":"Vous avez déjà accepté le rematch."}}`       |
 | `REMATCH_INCOMPLETE` | Rematch échoué, envoi en queue | `{"type":"REMATCH_INCOMPLETE","data":{"message":"Certains joueurs n'ont pas accepté."}}` |
@@ -211,7 +211,7 @@ server/
   "type": "GAME_STARTING",
   "data": {
     "gameId": "game_1",
-    "startTime": 1702156800000,
+    "startDelay": 3000,
     "gridSize": 50,
     "tickRate": 80,
     "players": [
@@ -231,6 +231,8 @@ server/
   }
 }
 ```
+
+> **Note :** `startDelay` est le délai en ms avant le début de la partie. Le client calcule son propre timestamp local pour éviter les problèmes de synchronisation d'horloges entre machines.
 
 ### `TICK`
 

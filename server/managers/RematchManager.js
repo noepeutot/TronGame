@@ -251,8 +251,7 @@ class RematchManager {
     const message = JSON.stringify({
       type: "REMATCH_TIMER",
       data: {
-        remainingTime: remainingTime,
-        endTime: room.endTime
+        remainingTime: remainingTime
       }
     });
 
