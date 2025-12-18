@@ -7,6 +7,7 @@ export default class StartView {
         this.startSoloBtn = document.getElementById('startSoloBtn');
         this.start2PlayersBtn = document.getElementById('start2PlayersBtn');
         this.start4PlayersBtn = document.getElementById('start4PlayersBtn');
+        this.backBtn = document.getElementById('btnBackFromStart');
     }
 
     /**
@@ -47,5 +48,13 @@ export default class StartView {
      */
     onStart4PlayersClick(callback) {
         this.start4PlayersBtn.addEventListener('click', callback);
+    }
+
+    /**
+     * Définit le gestionnaire d'événement pour le clic sur le bouton "Retour".
+     * @param {Function} callback Fonction à appeler lors du clic
+     */
+    onBackClick(callback) {
+        this.backBtn.addEventListener('click', callback);
     }
 }

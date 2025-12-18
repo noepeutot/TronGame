@@ -26,6 +26,7 @@ export default class StartController {
     this.view.onStartSoloClick(() => this.handleStartGame('SOLO'));
     this.view.onStart2PlayersClick(() => this.handleStartGame('TWO_PLAYERS'));
     this.view.onStart4PlayersClick(() => this.handleStartGame('FOUR_PLAYERS'));
+    this.view.onBackClick(() => this.appController.showHome());
   }
 
   /**

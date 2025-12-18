@@ -298,14 +298,14 @@ Envoyé toutes les 80ms pendant la partie.
         "rank": 1,
         "pseudo": "player1",
         "score": 850,
-        "kills": 2,
+        "kills": 1,
         "winner": true
       },
       {
         "rank": 2,
         "pseudo": "player2",
         "score": 200,
-        "kills": 1,
+        "kills": 0,
         "winner": false
       }
     ]
