@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&display=swap');
+
 /* ============================================================
    DESIGN SYSTEM - CSS VARIABLES
    ============================================================ */
@@ -28,8 +30,9 @@ body {
   background: var(--color-bg);
   margin: 0;
   padding: 0;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: 'Orbitron', sans-serif;
   color: var(--color-text);
+  letter-spacing: 1px;
 }
 
 .hidden {
@@ -128,7 +131,7 @@ body {
 
 /* Titre principal de page (en dehors des containers) */
 .page-title {
-  font-family: fantasy;
+  font-family: 'Orbitron', sans-serif;
   font-size: 4em;
   margin: 0;
   text-align: center;
@@ -137,7 +140,7 @@ body {
 }
 
 h1.title {
-  font-family: fantasy;
+  font-family: 'Orbitron', sans-serif;
   font-size: 3em;
   margin: 0 0 20px 0;
   color: var(--color-primary);
@@ -145,14 +148,14 @@ h1.title {
 
 h2.title {
   font-size: 2em;
-  font-family: fantasy;
+  font-family: 'Orbitron', sans-serif;
   margin: 0 0 15px 0;
   color: var(--color-primary);
 }
 
 h3.title {
   font-size: 1.5em;
-  font-family: fantasy;
+  font-family: 'Orbitron', sans-serif;
   margin: 0 0 10px 0;
   color: var(--color-primary);
 }
@@ -353,7 +356,7 @@ h3.title {
   font-weight: bold;
   cursor: pointer;
   transition: all 0.3s;
-  font-family: fantasy;
+  font-family: "Orbitron", sans-serif;
   letter-spacing: 1px;
 }
 
@@ -562,7 +565,7 @@ h3.title {
 .lobby-code-value {
   font-size: 2em;
   font-weight: bold;
-  font-family: monospace;
+  font-family: "Orbitron", sans-serif;
   color: var(--color-primary);
   letter-spacing: 4px;
   text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
@@ -867,7 +870,7 @@ canvas {
 }
 
 .countdown-number {
-  font-family: monospace;
+  font-family: "Orbitron", sans-serif;
   font-size: 4em;
   color: var(--color-primary);
 }
@@ -895,7 +898,7 @@ canvas {
 .login-title,
 .register-title {
   font-size: 2em;
-  font-family: fantasy;
+  font-family: "Orbitron", sans-serif;
   color: var(--color-primary);
   text-align: center;
   margin: 0 0 30px 0;
