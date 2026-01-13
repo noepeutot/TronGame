@@ -93,6 +93,7 @@ class GameManager {
       type: "GAME_STARTING",
       data: {
         gameId: game.gameId,
+        gameMode: game.gameMode,  // Mode de jeu pour le rematch
         startDelay: this.START_DELAY,  // Temps restant en ms
         gridSize: game.gridSize,
         tickRate: game.tickRate,

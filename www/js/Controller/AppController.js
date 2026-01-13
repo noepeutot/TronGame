@@ -84,7 +84,7 @@ export default class AppController {
         // ======================================
         // Modifier selon l'IP locale de votre PC pour tester
         // Exemple : this.ws = new WebSocket("ws://192.168.1.186:8080");
-        this.ws = new WebSocket("ws://localhost:8080");
+        this.ws = new WebSocket("ws://10.100.69.55:8080");
         // ======================================
 
         this.ws.onopen = () => console.log("[WS] Connecté au serveur");
@@ -309,8 +309,11 @@ export default class AppController {
      * @param {Object} data - Données de la partie (players, gridSize, startDelay, gameId)
      */
     showGameCountdown(data) {
-        // Stocker le gameId pour le rematch
+        // Stocker le gameId et gameMode pour le rematch
         this.currentGameId = data.gameId;
+        if (data.gameMode) {
+            this.setGameMode(data.gameMode);
+        }
 
         this.navigate("game");
         this.gameView.reset();  // Réinitialiser complètement la vue du jeu
