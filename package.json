@@ -1,11 +1,13 @@
 {
-  "name": "io.cordova.hellocordova",
-  "displayName": "HelloCordova",
+  "name": "io.cordova.tron",
+  "displayName": "tron",
   "version": "1.0.0",
   "description": "A sample Apache Cordova application that responds to the deviceready event.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "browser-sync start --server www --files 'www/**/*' --port 8000 --no-notify",
+    "server": "node server/Server.js"
   },
   "keywords": [
     "ecosystem:cordova"
@@ -13,13 +15,17 @@
   "author": "Apache Cordova Team",
   "license": "Apache-2.0",
   "devDependencies": {
+    "browser-sync": "^3.0.4",
     "cordova-android": "^14.0.1",
     "cordova-browser": "^7.0.0"
   },
   "cordova": {
     "platforms": [
-      "android",
-      "browser"
+      "browser",
+      "android"
     ]
+  },
+  "dependencies": {
+    "websocket": "^1.0.35"
   }
 }

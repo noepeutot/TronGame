@@ -1,53 +1,354 @@
 <!DOCTYPE html>
-<!--
-    Licensed to the Apache Software Foundation (ASF) under one
-    or more contributor license agreements.  See the NOTICE file
-    distributed with this work for additional information
-    regarding copyright ownership.  The ASF licenses this file
-    to you under the Apache License, Version 2.0 (the
-    "License"); you may not use this file except in compliance
-    with the License.  You may obtain a copy of the License at
+<html lang="fr">
 
-    http://www.apache.org/licenses/LICENSE-2.0
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tron Game - Jeu multijoueur en ligne">
+    <title>Tron Game</title>
+    <link rel="icon" type="image/png" href="img/favicon.png">
+    <link rel="stylesheet" href="css/index.css">
+</head>
 
-    Unless required by applicable law or agreed to in writing,
-    software distributed under the License is distributed on an
-    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-     KIND, either express or implied.  See the License for the
-    specific language governing permissions and limitations
-    under the License.
--->
-<html>
-    <head>
-        <meta charset="utf-8">
-        <!--
-        Customize this policy to fit your own app's needs. For more guidance, see:
-            https://github.com/apache/cordova-plugin-whitelist/blob/master/README.md#content-security-policy
-        Some notes:
-            * gap: is required only on iOS (when using UIWebView) and is needed for JS->native communication
-            * https://ssl.gstatic.com is required only on Android and is needed for TalkBack to function properly
-            * Disables use of inline scripts in order to mitigate risk of XSS vulnerabilities. To change this:
-                * Enable inline JS: add 'unsafe-inline' to default-src
-        -->
-        <meta http-equiv="Content-Security-Policy" content="connect-src *; default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src *; img-src 'self' data: content:;script-src 'self' http://* 'unsafe-inline' 'unsafe-eval' ;">
-        <meta name="format-detection" content="telephone=no">
-        <meta name="msapplication-tap-highlight" content="no">
-        <meta name="viewport" content="initial-scale=1, width=device-width, viewport-fit=cover">
-        <meta name="color-scheme" content="light dark">
-        <link rel="stylesheet" href="css/index.css">
-        <title>Hello World</title>
-    </head>
-    <body>
-        <div class="app">
-            <h1>Cordova</h1>
-            <div id="deviceready" class="blink">
-                <p class="event listening">Connecting to Device</p>
-                <p class="event received">Device is Ready</p>
+<body>
+
+    <!-- ============ LOGIN ============ -->
+    <section id="view-login" class="view active">
+        <h1 class="page-title">TRON GAME</h1>
+        <article class="login-container">
+            <h2 class="login-title">Connexion</h2>
+
+            <div class="form-group">
+                <label for="pseudoInput" class="form-label">Pseudo</label>
+                <input id="pseudoInput" type="text" class="form-input" placeholder="Entrez votre pseudo">
             </div>
-            <h1>WebSocket</h1>
-            <p id="WebSocketStatus">Waiting for cordova to initialize</p>
-        </div>
-        <script src="cordova.js"></script>
-        <script src="js/index.js"></script>
-    </body>
+
+            <div class="form-group">
+                <label for="passwordInput" class="form-label">Mot de passe</label>
+                <input id="passwordInput" type="password" class="form-input" placeholder="Entrez votre mot de passe">
+            </div>
+
+            <button id="loginBtn" class="btn-primary">Connexion</button>
+
+            <p id="loginMessage" class="message"></p>
+
+            <footer class="register-link">
+                Vous n'avez pas encore de compte ? <a href="#" id="registerLink">Inscrivez-vous</a>
+            </footer>
+        </article>
+    </section>
+
+    <!-- ============ REGISTER ============ -->
+    <section id="view-register" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <article class="register-container">
+            <h2 class="register-title">Inscription</h2>
+
+            <div class="form-group">
+                <label for="regPseudoInput" class="form-label">Pseudo</label>
+                <input id="regPseudoInput" type="text" class="form-input" placeholder="Choisissez un pseudo">
+            </div>
+
+            <div class="form-group">
+                <label for="regPasswordInput" class="form-label">Mot de passe</label>
+                <input id="regPasswordInput" type="password" class="form-input"
+                    placeholder="Choisissez un mot de passe">
+            </div>
+
+            <div class="form-group">
+                <label for="regConfirmInput" class="form-label">Confirmer le mot de passe</label>
+                <input id="regConfirmInput" type="password" class="form-input"
+                    placeholder="Confirmez votre mot de passe">
+            </div>
+
+            <button id="confirmRegisterBtn" class="btn-primary">S'inscrire</button>
+
+            <p id="registerMessage" class="message"></p>
+
+            <footer class="register-link">
+                Vous avez déjà un compte ? <a href="#" id="backToLoginLink">Connectez-vous</a>
+            </footer>
+        </article>
+    </section>
+
+    <!-- ============ ACCUEIL ============ -->
+    <section id="view-accueil" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <main class="app-container content-container">
+            <h2 class="title text-center">Bienvenue <span id="playerNameDisplay"></span></h2>
+
+            <nav class="btn-group flex-column">
+                <button id="btnFindGame" class="btn-secondary">Partie rapide</button>
+                <button id="btnFindLobby" class="btn-secondary">Trouver un lobby</button>
+                <button id="btnVoirClassement" class="btn-secondary">Classement et Historique</button>
+            </nav>
+        </main>
+    </section>
+
+    <!-- ============ CHOIX MODE DE JEU ============ -->
+    <section id="view-start" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <main class="app-container content-container">
+            <h2 class="title text-center">Choisir un mode de jeu</h2>
+
+            <nav class="btn-group flex-column">
+                <button id="startSoloBtn" class="btn-secondary">Solo</button>
+                <button id="start2PlayersBtn" class="btn-secondary">2 joueurs</button>
+                <button id="start4PlayersBtn" class="btn-secondary">4 joueurs</button>
+                <button id="btnBackFromStart" class="btn-secondary mt-lg">⭠ Retour à l'accueil</button>
+            </nav>
+        </main>
+    </section>
+
+    <!-- ============ SALLE D'ATTENTE ============ -->
+    <section id="view-queue" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <main class="app-container content-container">
+            <div class="queue-waiting">
+                <p class="queue-text">Recherche d'adversaire en cours</p>
+                <div class="queue-dots">
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                </div>
+                <button id="btnLeaveQueue" class="btn-secondary">Quitter la file</button>
+            </div>
+        </main>
+    </section>
+
+    <!-- ============ LOBBY ============ -->
+    <section id="view-lobby" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <main class="app-container list-container">
+            <h2 class="title text-center">Lobbies disponibles</h2>
+
+            <nav class="btn-group">
+                <button id="btnBackFromLobby" class="btn-secondary">⭠ Retour à l'accueil</button>
+                <button id="btnRefreshLobbies" class="btn-secondary">↻ Actualiser</button>
+                <button id="btnCreateLobby" class="btn-primary">+ Créer un lobby</button>
+            </nav>
+
+            <!-- Liste des lobbies -->
+            <article class="card">
+                <h3 class="title mb-md">Rejoindre un lobby</h3>
+                <div id="lobbyList" class="lobby-list">
+                    <p id="noLobbiesMessage" class="lobby-empty-message">Aucun lobby disponible pour le moment.</p>
+                </div>
+            </article>
+
+            <p id="lobbyMessage" class="message"></p>
+        </main>
+    </section>
+
+    <!-- ============ LOBBY WAITING ============ -->
+    <section id="view-lobby-waiting" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <main class="app-container content-container">
+            <h2 class="title text-center">Lobby</h2>
+
+            <!-- Code du lobby (visible si privé) -->
+            <div id="lobbyCodeSection" class="lobby-code-display hidden">
+                <span class="lobby-code-label">Code du lobby (à partager) :</span>
+                <span id="lobbyCodeDisplay" class="lobby-code-value">XXXXX</span>
+            </div>
+
+            <!-- Liste des joueurs -->
+            <article class="card">
+                <header class="flex flex-between flex-center mb-md">
+                    <h3 class="title m-0">Joueurs (<span id="lobbyPlayerCount">0</span>/<span
+                            id="lobbyMaxPlayersDisplay">4</span>)</h3>
+                    <div class="flex gap-sm flex-center">
+                        <!-- Switch privé/public (hôte uniquement) -->
+                        <div id="lobbyPrivacyToggle" class="switch-container hidden">
+                            <span class="switch-label">Public</span>
+                            <label class="switch">
+                                <input type="checkbox" id="lobbyPrivateCheckbox">
+                                <span class="switch-slider"></span>
+                            </label>
+                            <span class="switch-label">Privé</span>
+                        </div>
+                        <select id="lobbyMaxPlayersSelect" class="form-input w-auto hidden">
+                            <option value="2">2 joueurs</option>
+                            <option value="4" selected>4 joueurs</option>
+                        </select>
+                    </div>
+                </header>
+                <div id="lobbyPlayerList" class="lobby-player-list">
+                    <!-- Joueurs ajoutés dynamiquement -->
+                </div>
+            </article>
+
+            <!-- Boutons d'action -->
+            <nav class="btn-group flex-column mt-lg">
+                <button id="btnStartLobbyGame" class="btn-primary" disabled>Lancer la partie</button>
+                <button id="btnLeaveLobby" class="btn-secondary">Quitter le lobby</button>
+            </nav>
+
+            <p id="lobbyWaitingMessage" class="message"></p>
+        </main>
+    </section>
+
+    <!-- ============ JEU ============ -->
+    <section id="view-game" class="view hidden">
+        <h1 class="title">TRON GAME</h1>
+        <p class="game-score">Score: <span id="score">0</span></p>
+
+        <main class="game-container">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Compte à rebours -->
+            <div id="countdown-overlay" class="countdown-overlay hidden">
+                <div id="countdown-number" class="countdown-number">3</div>
+            </div>
+        </main>
+    </section>
+
+    <!-- ============ CLASSEMENT ============ -->
+    <section id="view-classement" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <main class="app-container list-container">
+            <button id="btnRetourAccueil" class="btn-secondary w-auto mb-lg">⭠ Retour à l'accueil</button>
+
+            <!-- Onglets Classement/Historique au niveau du titre -->
+            <div class="tabs-header">
+                <button id="tabClassement" class="tab-btn active" data-tab="classement">CLASSEMENT</button>
+                <button id="tabHistorique" class="tab-btn" data-tab="historique">HISTORIQUE</button>
+            </div>
+
+            <!-- SECTION CLASSEMENT -->
+            <div id="sectionClassement">
+                <!-- Sélecteur de mode de jeu -->
+                <article class="card mb-lg">
+                    <p class="form-label mb-sm">Mode de jeu :</p>
+                    <div class="btn-group" id="leaderboardModeButtons">
+                        <button id="modeSoloBtn" class="btn-mode" data-mode="SOLO">Solo</button>
+                        <button id="mode2PlayersBtn" class="btn-mode" data-mode="TWO_PLAYERS">2 joueurs</button>
+                        <button id="mode4PlayersBtn" class="btn-mode active" data-mode="FOUR_PLAYERS">4 joueurs</button>
+                    </div>
+                </article>
+
+                <!-- Tableau rang du joueur connecté -->
+                <article id="playerRank" class="card">
+                    <h3 class="title mb-md">Votre Rang</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rang</th>
+                                    <th>Joueur</th>
+                                    <th>Score cumulé</th>
+                                    <th>% de victoires</th>
+                                </tr>
+                            </thead>
+                            <tbody id="playerRankBody"></tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <!-- Tableau classement global -->
+                <article class="card">
+                    <h3 class="title mb-md">Classement des joueurs</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rang</th>
+                                    <th>Joueur</th>
+                                    <th>Score cumulé</th>
+                                    <th>% de victoires</th>
+                                </tr>
+                            </thead>
+                            <tbody id="classementBody"></tbody>
+                        </table>
+                    </div>
+                    <!-- Gestion des pages -->
+                    <div id="paginationControls" class="pagination"></div>
+                </article>
+            </div>
+
+            <!-- SECTION HISTORIQUE -->
+            <div id="sectionHistorique" class="hidden">
+                <!-- Sélecteur de mode de jeu pour l'historique -->
+                <article class="card mb-lg">
+                    <p class="form-label mb-sm">Mode de jeu :</p>
+                    <div class="btn-group" id="historyModeButtons">
+                        <button id="historyModeSoloBtn" class="btn-mode active" data-mode="SOLO">Solo</button>
+                        <button id="historyMode2PlayersBtn" class="btn-mode" data-mode="TWO_PLAYERS">2 joueurs</button>
+                        <button id="historyMode4PlayersBtn" class="btn-mode" data-mode="FOUR_PLAYERS">4 joueurs</button>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <h3 class="title mb-md">Historique de vos parties</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr id="historyTableHeader">
+                                    <th>Date</th>
+                                    <th>Score</th>
+                                    <th>Joueurs</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyBody"></tbody>
+                        </table>
+                    </div>
+                    <!-- Gestion des pages pour l'historique -->
+                    <div id="historyPaginationControls" class="pagination"></div>
+                </article>
+            </div>
+        </main>
+    </section>
+
+    <!-- ============ FIN DE PARTIE ============ -->
+    <section id="view-end-game" class="view hidden">
+        <h1 class="page-title">TRON GAME</h1>
+        <main class="app-container content-container">
+            <h2 class="title">Fin de la partie</h2>
+
+            <!-- Résultats multijoueur -->
+            <article id="end-ranking-wrapper">
+                <h3 id="winner-title" class="subtitle">Vainqueur : <span id="winner-name"></span></h3>
+                
+                <h3 class="title">Classement</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rang</th>
+                                <th>Pseudo</th>
+                                <th>Score</th>
+                                <th>Kill(s)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="end-ranking-body"></tbody>
+                    </table>
+                </div>
+            </article>
+
+            <!-- Résultat solo -->
+            <h3 id="solo-score" class="subtitle hidden"></h3>
+            
+            <!-- Rematch -->
+            <article id="rematch-section" class="mt-lg">
+                <!-- Timer rematch -->
+                <p id="rematch-timer" class="rematch-timer hidden"></p>
+
+                <!-- Boutons -->
+                <nav class="btn-group">
+                    <button id="btn-replay" class="btn-secondary">Rejouer</button>
+                    <button id="btn-menu" class="btn-secondary">Retour au menu</button>
+                </nav>
+
+                <!-- Boxes des joueurs -->
+                <div id="rematch-players" class="rematch-players hidden"></div>
+                
+                <!-- Message d'info rematch -->
+                <p id="rematch-info" class="rematch-info hidden"></p>
+            </article>
+        </main>
+    </section>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+
 </html>
